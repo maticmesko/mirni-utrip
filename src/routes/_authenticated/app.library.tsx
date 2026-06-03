@@ -59,7 +59,7 @@ function Library() {
           <Link
             key={it.id}
             to={it.is_premium ? "/app/paywall" : "/app/library"}
-            className="flex items-center gap-4 rounded-2xl bg-card p-3 shadow-sm"
+            className="card-anim flex items-center gap-4 rounded-2xl bg-card p-3 shadow-sm"
           >
             <div className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-primary/80 to-sage text-primary-foreground">
               {it.is_premium ? <Lock className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current" />}

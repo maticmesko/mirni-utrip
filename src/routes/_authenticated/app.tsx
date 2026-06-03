@@ -10,12 +10,12 @@ export const Route = createFileRoute("/_authenticated/app")({
 });
 
 const moods = [
-  { label: "Manj stresa", icon: Sparkles, tile: "bg-gradient-to-br from-[#f7c948] to-[#e89b3a] text-[#3a2a10]" },
-  { label: "Boljši spanec", icon: Moon, tile: "bg-gradient-to-br from-[#a78bfa] to-[#6d5fc7] text-white" },
-  { label: "Pomiri tesnobo", icon: Wind, tile: "bg-gradient-to-br from-[#5cbdb9] to-[#2d8a9e] text-white" },
-  { label: "Več energije", icon: Sun, tile: "bg-gradient-to-br from-[#ff8a5b] to-[#e85d3a] text-white" },
-  { label: "Fokus & mir", icon: Brain, tile: "bg-gradient-to-br from-[#7d9b76] to-[#4a6741] text-white" },
-  { label: "Skrb zase", icon: Heart, tile: "bg-gradient-to-br from-[#f8a8b8] to-[#c45c7c] text-white" },
+  { label: "Manj stresa", icon: Sparkles, tile: "mood-gold" },
+  { label: "Boljši spanec", icon: Moon, tile: "mood-night" },
+  { label: "Pomiri tesnobo", icon: Wind, tile: "mood-sage" },
+  { label: "Več energije", icon: Sun, tile: "mood-cream" },
+  { label: "Fokus & mir", icon: Brain, tile: "mood-deep" },
+  { label: "Skrb zase", icon: Heart, tile: "mood-forest" },
 ];
 
 const todays = [
@@ -39,7 +39,7 @@ function AppHome() {
       <p className="mt-1 text-muted-foreground">Kako si danes?</p>
 
       {/* Daily session hero */}
-      <Link to="/app/library" className="mt-6 block overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-sage p-6 text-primary-foreground">
+      <Link to="/app/library" className="card-anim mt-6 block overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-sage p-6 text-primary-foreground">
         <p className="text-xs font-semibold uppercase tracking-wider opacity-80">Začni dan</p>
         <h2 className="mt-2 font-display text-2xl font-bold">3-minutno umiritveno dihanje</h2>
         <p className="mt-1 text-sm opacity-90">Kratka tehnika za hiter reset.</p>
@@ -57,9 +57,10 @@ function AppHome() {
             <Link
               key={m.label}
               to="/app/library"
-              className={`flex aspect-[5/4] flex-col justify-between rounded-2xl p-4 ${m.tile}`}
+              aria-label={m.label}
+              className={`card-anim flex aspect-[5/4] flex-col justify-between rounded-2xl p-4 ${m.tile}`}
             >
-              <Icon className="h-5 w-5 opacity-90" />
+              <Icon className="h-5 w-5 opacity-90" aria-hidden="true" />
               <span className="font-display text-sm font-bold leading-tight">{m.label}</span>
             </Link>
           );
@@ -70,7 +71,7 @@ function AppHome() {
       <h3 className="mt-10 font-display text-lg font-semibold">Za danes</h3>
       <div className="mt-4 space-y-3">
         {todays.map((t) => (
-          <Link to="/app/library" key={t.title} className="flex items-center gap-4 rounded-2xl bg-card p-3 shadow-sm">
+          <Link to="/app/library" key={t.title} className="card-anim flex items-center gap-4 rounded-2xl bg-card p-3 shadow-sm">
             <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl">
               <img src={t.img} alt="" className="h-full w-full object-cover" />
               {t.premium && (

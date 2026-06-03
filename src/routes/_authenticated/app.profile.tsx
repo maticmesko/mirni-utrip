@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Crown, LogOut, Settings, Sparkles } from "lucide-react";
+import { Crown, LogOut, Settings, Sparkles, Moon, Sun } from "lucide-react";
+import { useTheme } from "@/hooks/use-theme";
 
 export const Route = createFileRoute("/_authenticated/app/profile")({
   ssr: false,
@@ -69,14 +70,46 @@ function Profile() {
         )}
       </div>
 
-      <div className="mt-4 divide-y divide-border rounded-3xl bg-card shadow-sm">
+      <ThemeRow />
+
+      <div className="mt-4 divide-y divide-border rounded-3xl bg-card shadow-sm card-anim">
         <button className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-semibold">
-          <Settings className="h-4 w-4 text-muted-foreground" /> Nastavitve
+          <Settings className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Nastavitve
         </button>
         <button onClick={logout} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-semibold text-destructive">
-          <LogOut className="h-4 w-4" /> Odjava
+          <LogOut className="h-4 w-4" aria-hidden="true" /> Odjava
         </button>
       </div>
+    </div>
+  );
+}
+
+function ThemeRow() {
+  const { theme, toggle, mounted } = useTheme();
+  const isDark = mounted && theme === "dark";
+  return (
+    <div className="card-anim mt-4 flex items-center justify-between rounded-3xl bg-card p-5 shadow-sm">
+      <div className="flex items-center gap-3">
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-accent-foreground">
+          {isDark ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
+        </span>
+        <div>
+          <p className="text-sm font-semibold">Videz</p>
+          <p className="text-xs text-muted-foreground">{isDark ? "Temni način" : "Svetli način"}</p>
+        </div>
+      </div>
+      <button
+        onClick={toggle}
+        aria-label="Preklopi videz"
+        aria-pressed={isDark}
+        className="relative h-7 w-12 rounded-full bg-muted transition-colors data-[on=true]:bg-primary"
+        data-on={isDark}
+      >
+        <span
+          className="absolute top-0.5 h-6 w-6 rounded-full bg-card shadow transition-transform"
+          style={{ transform: isDark ? "translateX(22px)" : "translateX(2px)" }}
+        />
+      </button>
     </div>
   );
 }
