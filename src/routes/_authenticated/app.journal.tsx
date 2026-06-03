@@ -55,7 +55,7 @@ function Journal() {
       <h3 className="mt-10 font-display text-lg font-semibold">Pretekli zapisi</h3>
       <div className="mt-4 space-y-3">
         {entries.map((e) => (
-          <div key={e.id} className="rounded-2xl bg-card p-4 shadow-sm">
+          <div key={e.id} className="card-anim rounded-2xl bg-card p-4 shadow-sm">
             <p className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString("sl-SI")}</p>
             <p className="mt-2 whitespace-pre-wrap text-sm">{e.content}</p>
           </div>
