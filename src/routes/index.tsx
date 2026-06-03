@@ -1,10 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Logo } from "@/components/app/Logo";
-import pyramid from "@/assets/pyramid-green.png";
-import { Wind, Moon, Music, BookOpen, Heart, Sparkles, Check } from "lucide-react";
+import heroCollage from "@/assets/hero-collage.jpg";
+import devices from "@/assets/devices-mockup.jpg";
+import catMeditation from "@/assets/cat-meditation.jpg";
+import catBreathing from "@/assets/cat-breathing.jpg";
+import catSleep from "@/assets/cat-sleep.jpg";
+import catSounds from "@/assets/cat-sounds.jpg";
+import { Lock } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -18,145 +22,147 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-const features = [
-  { icon: Sparkles, title: "Vodene meditacije", desc: "Kratke in dolge meditacije za vsak trenutek dneva." },
-  { icon: Wind, title: "Dihalne vaje", desc: "4-7-8, box breathing in grounding tehnike." },
-  { icon: Moon, title: "Spanje", desc: "Sprostitve in zvoki za miren in globok spanec." },
-  { icon: Music, title: "Sprostitveni zvoki", desc: "Dež, gozd, ocean, beli šum in več." },
-  { icon: BookOpen, title: "Dnevnik počutja", desc: "Hvaležnost, mood check-in in vodena vprašanja." },
-  { icon: Heart, title: "Programi", desc: "7 dni manj stresa, boljši spanec in več." },
-];
-
-const problems = [
-  "Težko se umiriš po napornem dnevu",
-  "Zvečer težko zaspiš",
-  "Začneš rutino, pa po nekaj dneh odnehaš",
-  "Nimaš enega prostora za meditacijo, dihanje in sprostitev",
-];
-
-const plans = [
-  { name: "Brezplačni", price: "0 €", per: "vedno", cta: "Začni brezplačno", to: "/auth", features: ["Osnovne meditacije", "Osnovne dihalne vaje", "Osnovni dnevnik", "Nekaj sprostitvenih zvokov"] },
-  { name: "CARIFY Premium", price: "6,99 €", per: "mesečno", highlight: true, cta: "Odkleni Premium", to: "/auth", features: ["Vse meditacije", "Vse dihalne vaje", "Spanje in joga", "Vsi programi", "Premium dnevnik", "Sledenje napredku"] },
-  { name: "CARIFY Lifetime", price: "89 €", per: "enkratno", cta: "Doživljenjski dostop", to: "/auth", features: ["Vse iz Premium", "Doživljenjski dostop", "Vse prihodnje vsebine"] },
+const cats = [
+  { img: catMeditation, title: "Meditacije", tag: "UMIRJANJE" },
+  { img: catBreathing, title: "Dihalne vaje", tag: "DIHANJE" },
+  { img: catSleep, title: "Spanje", tag: "POČITEK" },
+  { img: catSounds, title: "Zvoki narave", tag: "AMBIENT" },
 ];
 
 const faqs = [
-  { q: "Ali je CARIFY v slovenščini?", a: "Da, celotna aplikacija in vse vsebine so v slovenskem jeziku." },
-  { q: "Ali lahko CARIFY uporabljam brezplačno?", a: "Da. Brezplačni račun ti odpre izbrane meditacije, dihalne vaje in osnovni dnevnik." },
+  { q: "Koliko stane CARIFY?", a: "Brezplačni račun je vedno na voljo. Premium je 6,99 € mesečno ali 89 € enkratno za doživljenjski dostop." },
+  { q: "Kaj lahko uporabljam na telefonu?", a: "Vse — CARIFY je narejen mobile-first. Vse meditacije, dihalne vaje, zvoki in dnevnik delujejo v brskalniku na telefonu." },
   { q: "Kako odpovem naročnino?", a: "Naročnino lahko kadarkoli odpoveš v svojem profilu. Premium dostop ostane do konca obračunskega obdobja." },
-  { q: "Ali CARIFY nadomešča terapijo?", a: "Ne. CARIFY je wellness in samopomočna aplikacija, ne nadomestek strokovne medicinske ali psihoterapevtske pomoči." },
+  { q: "Ali lahko zamenjam plačilni načrt?", a: "Da. V profilu lahko nadgradiš mesečno naročnino v doživljenjski paket ali obratno." },
+  { q: "Katere plačilne metode podpirate?", a: "Vse glavne kartice (Visa, Mastercard) preko varnega Stripe plačila." },
 ];
 
 function Landing() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="landing min-h-screen">
       {/* Nav */}
-      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-          <Logo className="h-7" />
+      <header className="absolute top-0 left-0 right-0 z-30">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
+          <Logo variant="inverse" className="h-7" />
+          <nav className="hidden items-center gap-8 text-sm font-medium text-foreground/85 md:flex">
+            <a href="#vsebine" className="hover:text-foreground">Vsebine</a>
+            <a href="#cenik" className="hover:text-foreground">Cenik</a>
+            <a href="#faq" className="hover:text-foreground">Pomoč</a>
+          </nav>
           <div className="flex items-center gap-2">
-            <Link to="/auth"><Button variant="ghost" size="sm">Prijava</Button></Link>
-            <Link to="/auth"><Button size="sm">Začni</Button></Link>
+            <Link to="/auth"><Button variant="ghost" size="sm" className="text-foreground hover:bg-white/10 hover:text-foreground">Prijava</Button></Link>
+            <Link to="/auth"><Button size="sm" className="rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary/90">Začni</Button></Link>
           </div>
         </div>
       </header>
 
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-sage-soft/50 via-background to-background" />
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-2 md:py-24">
+        <img src={heroCollage} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+        <div className="absolute inset-0 bg-gradient-to-b from-night-deep/70 via-night-deep/75 to-night-deep" />
+        <div className="relative mx-auto max-w-5xl px-6 pt-40 pb-32 text-center md:pt-48 md:pb-40">
+          <h1 className="font-display text-5xl font-extrabold leading-[1.05] tracking-tight md:text-7xl">
+            Tvoj miren prostor.<br />
+            <span className="text-primary">Vsak dan.</span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground md:text-lg">
+            Meditacije, dihalne vaje, sprostitveni zvoki, spanje in dnevnik počutja — v slovenščini, kjerkoli si.
+          </p>
+
+          <div className="mx-auto mt-10 inline-flex flex-col items-center">
+            <div className="flex items-baseline gap-2">
+              <span className="font-display text-5xl font-bold">6,99 €</span>
+              <span className="text-sm text-muted-foreground">/ mesečno</span>
+            </div>
+            <Link to="/auth" className="mt-6">
+              <Button size="lg" className="rounded-full bg-primary px-10 py-6 text-base font-semibold text-primary-foreground hover:bg-primary/90">
+                Odkleni Premium
+              </Button>
+            </Link>
+            <p className="mt-3 text-sm text-muted-foreground">Začni 7 dni brezplačno</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Split section — Enjoy your content / Vse vsebine na enem mestu */}
+      <section className="relative py-24">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 md:grid-cols-2">
+          <div className="relative">
+            <div className="absolute -left-6 top-6 text-8xl font-extrabold text-white/[0.04] select-none">C</div>
+            <div className="relative overflow-hidden rounded-3xl">
+              <img src={catMeditation} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />
+            </div>
+          </div>
           <div>
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-sage-soft px-3 py-1 text-xs font-medium text-primary">
-              Nova slovenska wellness aplikacija
-            </div>
-            <h1 className="text-4xl font-semibold tracking-tight md:text-6xl">Tvoj miren prostor za vsak dan.</h1>
-            <p className="mt-5 text-lg text-muted-foreground md:text-xl">
-              CARIFY je slovenska wellness aplikacija za meditacije, dihalne vaje, spanje, sprostitvene zvoke in dnevnik počutja.
+            <h2 className="dot-title text-3xl font-bold md:text-5xl">Uživaj v vsebini</h2>
+            <p className="mt-6 text-base text-muted-foreground md:text-lg">
+              Več kot 100 vodenih meditacij, dihalnih vaj in sprostitvenih zvokov. Vse na enem mestu, v slovenskem jeziku — zate, za danes.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/auth"><Button size="lg" className="rounded-full px-6">Začni brezplačno</Button></Link>
-              <Link to="/auth"><Button size="lg" variant="outline" className="rounded-full px-6">Odkleni Premium</Button></Link>
-            </div>
-            <p className="mt-4 text-sm text-muted-foreground">Brez kartice. Brez zavez.</p>
-          </div>
-          <div className="relative flex items-center justify-center">
-            <div className="absolute h-72 w-72 rounded-full bg-sage/20 blur-3xl" />
-            <img src={pyramid} alt="" className="relative h-64 w-64 float-slow opacity-90" />
+            <Link to="/auth" className="mt-8 inline-block">
+              <Button size="lg" className="rounded-full bg-primary px-8 py-6 text-base font-semibold text-primary-foreground hover:bg-primary/90">
+                Odpri knjižnico
+              </Button>
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* Problem */}
-      <section className="mx-auto max-w-6xl px-5 py-16">
-        <h2 className="text-3xl font-semibold md:text-4xl">Se počutiš preobremenjeno, utrujeno ali razpršeno?</h2>
-        <p className="mt-3 max-w-2xl text-muted-foreground">CARIFY združi tvoje male rituale dobrega počutja v eno preprosto aplikacijo.</p>
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          {problems.map((p) => (
-            <Card key={p} className="border-border/60 bg-surface-warm p-5">
-              <p className="text-base">{p}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {/* Features */}
-      <section className="bg-sage-soft/40 py-16">
-        <div className="mx-auto max-w-6xl px-5">
-          <h2 className="text-3xl font-semibold md:text-4xl">Vse, kar potrebuješ za miren dan</h2>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f) => (
-              <Card key={f.title} className="border-border/50 bg-card p-6">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-sage-soft text-primary">
-                  <f.icon className="h-5 w-5" />
+      {/* Categories grid — "All the TV you love" style */}
+      <section id="vsebine" className="py-24">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="text-center">
+            <h2 className="dot-title text-3xl font-bold md:text-5xl">Vse, kar potrebuješ za miren dan</h2>
+            <p className="mx-auto mt-5 max-w-2xl text-muted-foreground">
+              Vodene meditacije, dihalne tehnike, ambientalni zvoki in podpora za boljši spanec.
+            </p>
+          </div>
+          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {cats.map((c) => (
+              <div key={c.title} className="group relative overflow-hidden rounded-3xl">
+                <img src={c.img} alt={c.title} loading="lazy" className="aspect-[3/4] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <div className="absolute inset-0 bg-gradient-to-t from-night-deep via-night-deep/30 to-transparent" />
+                <div className="absolute left-5 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 backdrop-blur">
+                  <Lock className="h-4 w-4 text-white" />
                 </div>
-                <h3 className="text-lg font-semibold">{f.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{f.desc}</p>
-              </Card>
+                <div className="absolute bottom-0 left-0 right-0 p-5">
+                  <h3 className="text-xl font-bold">{c.title}</h3>
+                  <p className="mt-1 text-xs font-semibold tracking-[0.12em] text-muted-foreground">{c.tag}</p>
+                </div>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Pricing */}
-      <section className="mx-auto max-w-6xl px-5 py-20">
-        <div className="text-center">
-          <h2 className="text-3xl font-semibold md:text-4xl">Preprost dostop. Tvoj tempo.</h2>
-          <p className="mt-3 text-muted-foreground">Začni brezplačno. Nadgradi, ko boš pripravljen/a.</p>
-        </div>
-        <div className="mt-10 grid gap-5 lg:grid-cols-3">
-          {plans.map((p) => (
-            <Card key={p.name} className={`relative p-7 ${p.highlight ? "border-primary bg-card shadow-lg ring-1 ring-primary/20" : "bg-surface-warm"}`}>
-              {p.highlight && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
-                  Najbolj priljubljen
-                </div>
-              )}
-              <h3 className="text-xl font-semibold">{p.name}</h3>
-              <div className="mt-3 flex items-baseline gap-1.5">
-                <span className="text-4xl font-semibold">{p.price}</span>
-                <span className="text-sm text-muted-foreground">/ {p.per}</span>
-              </div>
-              <ul className="mt-5 space-y-2 text-sm">
-                {p.features.map((x) => (
-                  <li key={x} className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 text-primary" /><span>{x}</span></li>
-                ))}
-              </ul>
-              <Link to={p.to} className="mt-6 block">
-                <Button className="w-full" variant={p.highlight ? "default" : "outline"}>{p.cta}</Button>
-              </Link>
-            </Card>
-          ))}
+      {/* Any device */}
+      <section className="relative overflow-hidden py-24">
+        <div className="mx-auto max-w-5xl px-6 text-center">
+          <h2 className="dot-title text-3xl font-bold md:text-5xl">Uporabljaj kjerkoli</h2>
+          <p className="mx-auto mt-5 max-w-2xl text-muted-foreground">
+            CARIFY deluje na vseh napravah — telefon, tablica, računalnik. Brez aplikacije, kar v brskalniku.
+          </p>
+          <div className="mt-12 flex justify-center">
+            <img src={devices} alt="CARIFY na napravah" loading="lazy" className="w-full max-w-3xl rounded-3xl" />
+          </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="bg-sage-soft/30 py-16">
-        <div className="mx-auto max-w-3xl px-5">
-          <h2 className="text-3xl font-semibold md:text-4xl">Pogosta vprašanja</h2>
-          <Accordion type="single" collapsible className="mt-8">
+      <section id="faq" className="py-24">
+        <div className="mx-auto max-w-3xl px-6">
+          <div className="text-center">
+            <h2 className="dot-title text-3xl font-bold md:text-5xl">Pogosta vprašanja</h2>
+          </div>
+          <Accordion type="single" collapsible className="mt-12 space-y-3">
             {faqs.map((f, i) => (
-              <AccordionItem key={i} value={`f${i}`} className="border-border/60">
-                <AccordionTrigger className="text-left text-base">{f.q}</AccordionTrigger>
+              <AccordionItem
+                key={i}
+                value={`f${i}`}
+                className="rounded-2xl border border-border bg-card px-5 data-[state=open]:border-primary/40"
+              >
+                <AccordionTrigger className="text-left text-base font-semibold hover:no-underline">
+                  {f.q}
+                </AccordionTrigger>
                 <AccordionContent className="text-muted-foreground">{f.a}</AccordionContent>
               </AccordionItem>
             ))}
@@ -164,9 +170,60 @@ function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-border/60 py-10 text-center text-sm text-muted-foreground">
-        <Logo className="mx-auto h-6 opacity-80" />
-        <p className="mt-3">© {new Date().getFullYear()} CARIFY · Naredi današnji dan malo lažji.</p>
+      {/* Orange-band-style CTA (in CARIFY green) */}
+      <section id="cenik" className="bg-primary">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-6 py-16 md:flex-row md:items-center">
+          <h2 className="font-display text-3xl font-extrabold text-primary-foreground md:text-4xl">
+            Neomejen dostop do CARIFY Premium
+          </h2>
+          <Link to="/auth">
+            <Button size="lg" className="rounded-xl bg-night-deep px-8 py-6 text-base font-semibold text-foreground hover:bg-night">
+              Izberi naročnino
+            </Button>
+          </Link>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-border/60 bg-night-deep">
+        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-16 md:grid-cols-4">
+          <div>
+            <Logo variant="inverse" className="h-7" />
+            <p className="mt-5 max-w-xs text-sm text-muted-foreground">
+              Slovenska wellness aplikacija za vsakdanjo skrb zase. Meditacije, dihanje, spanje in dnevnik.
+            </p>
+          </div>
+          <div>
+            <h4 className="text-sm font-bold uppercase tracking-wider text-foreground">Vsebine</h4>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li><a href="#vsebine" className="hover:text-foreground">Meditacije</a></li>
+              <li><a href="#vsebine" className="hover:text-foreground">Dihalne vaje</a></li>
+              <li><a href="#vsebine" className="hover:text-foreground">Spanje</a></li>
+              <li><a href="#vsebine" className="hover:text-foreground">Zvoki</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-sm font-bold uppercase tracking-wider text-foreground">Račun</h4>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li><Link to="/auth" className="hover:text-foreground">Prijava</Link></li>
+              <li><Link to="/auth" className="hover:text-foreground">Registracija</Link></li>
+              <li><a href="#cenik" className="hover:text-foreground">Cenik</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-sm font-bold uppercase tracking-wider text-foreground">Pomoč</h4>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li><a href="#faq" className="hover:text-foreground">Pogosta vprašanja</a></li>
+              <li><a href="mailto:hello@carify.app" className="hover:text-foreground">hello@carify.app</a></li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-border/60">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 text-xs text-muted-foreground">
+            <span>© {new Date().getFullYear()} CARIFY</span>
+            <span>Naredi današnji dan malo lažji.</span>
+          </div>
+        </div>
       </footer>
     </div>
   );
