@@ -3,12 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Logo } from "@/components/app/Logo";
 import heroCollage from "@/assets/hero-collage.jpg";
-import devices from "@/assets/devices-mockup.jpg";
 import catMeditation from "@/assets/cat-meditation.jpg";
 import catBreathing from "@/assets/cat-breathing.jpg";
 import catSleep from "@/assets/cat-sleep.jpg";
 import catSounds from "@/assets/cat-sounds.jpg";
-import { Lock } from "lucide-react";
+import { Lock, Play, Sparkles, Moon, Wind, Heart, Brain, Sun } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -21,6 +20,24 @@ export const Route = createFileRoute("/")({
   }),
   component: Landing,
 });
+
+const moods = [
+  { label: "Manj stresa", icon: Sparkles, tile: "bg-gradient-to-br from-[#f7c948] to-[#e89b3a] text-[#3a2a10]" },
+  { label: "Boljši spanec", icon: Moon, tile: "bg-gradient-to-br from-[#a78bfa] to-[#6d5fc7] text-white" },
+  { label: "Pomiri tesnobo", icon: Wind, tile: "bg-gradient-to-br from-[#5cbdb9] to-[#2d8a9e] text-white" },
+  { label: "Več energije", icon: Sun, tile: "bg-gradient-to-br from-[#ff8a5b] to-[#e85d3a] text-white" },
+  { label: "Fokus & mir", icon: Brain, tile: "bg-gradient-to-br from-[#7d9b76] to-[#4a6741] text-white" },
+  { label: "Skrb zase", icon: Heart, tile: "bg-gradient-to-br from-[#f8a8b8] to-[#c45c7c] text-white" },
+];
+
+const featured = [
+  { title: "Jutranji reset", duration: "5 min", tag: "MEDITACIJA", img: catMeditation },
+  { title: "Box dihanje", duration: "3 min", tag: "DIHANJE", img: catBreathing },
+  { title: "Globok spanec", duration: "20 min", tag: "SPANJE", img: catSleep },
+  { title: "Gozdni dež", duration: "∞", tag: "ZVOKI", img: catSounds },
+  { title: "Hvaležnost", duration: "7 min", tag: "DNEVNIK", img: catMeditation },
+  { title: "Pomiritev v 1 min", duration: "1 min", tag: "DIHANJE", img: catBreathing },
+];
 
 const cats = [
   { img: catMeditation, title: "Meditacije", tag: "UMIRJANJE" },
@@ -45,6 +62,7 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <Logo variant="inverse" className="h-7" />
           <nav className="hidden items-center gap-8 text-sm font-medium text-foreground/85 md:flex">
+            <a href="#mood" className="hover:text-foreground">Kaj iščeš</a>
             <a href="#vsebine" className="hover:text-foreground">Vsebine</a>
             <a href="#cenik" className="hover:text-foreground">Cenik</a>
             <a href="#faq" className="hover:text-foreground">Pomoč</a>
@@ -58,57 +76,101 @@ function Landing() {
 
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <img src={heroCollage} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
-        <div className="absolute inset-0 bg-gradient-to-b from-night-deep/70 via-night-deep/75 to-night-deep" />
-        <div className="relative mx-auto max-w-5xl px-6 pt-40 pb-32 text-center md:pt-48 md:pb-40">
-          <h1 className="font-display text-5xl font-extrabold leading-[1.05] tracking-tight md:text-7xl">
+        <img src={heroCollage} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
+        <div className="absolute inset-0 bg-gradient-to-b from-night-deep/80 via-night-deep/85 to-night-deep" />
+        <div className="relative mx-auto max-w-5xl px-6 pt-36 pb-24 text-center md:pt-44 md:pb-28">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium text-foreground/80 backdrop-blur">
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> Slovenska wellness aplikacija
+          </span>
+          <h1 className="mt-6 font-display text-5xl font-extrabold leading-[1.05] tracking-tight md:text-7xl">
             Tvoj miren prostor.<br />
             <span className="text-primary">Vsak dan.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground md:text-lg">
             Meditacije, dihalne vaje, sprostitveni zvoki, spanje in dnevnik počutja — v slovenščini, kjerkoli si.
           </p>
-
-          <div className="mx-auto mt-10 inline-flex flex-col items-center">
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-5xl font-bold">6,99 €</span>
-              <span className="text-sm text-muted-foreground">/ mesečno</span>
-            </div>
-            <Link to="/auth" className="mt-6">
+          <div className="mt-10 flex flex-col items-center gap-3">
+            <Link to="/auth">
               <Button size="lg" className="rounded-full bg-primary px-10 py-6 text-base font-semibold text-primary-foreground hover:bg-primary/90">
-                Odkleni Premium
+                Začni brezplačno
               </Button>
             </Link>
-            <p className="mt-3 text-sm text-muted-foreground">Začni 7 dni brezplačno</p>
+            <p className="text-sm text-muted-foreground">Brez kartice · 7 dni Premium</p>
           </div>
         </div>
       </section>
 
-      {/* Split section — Enjoy your content / Vse vsebine na enem mestu */}
-      <section className="relative py-24">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 md:grid-cols-2">
-          <div className="relative">
-            <div className="absolute -left-6 top-6 text-8xl font-extrabold text-white/[0.04] select-none">C</div>
-            <div className="relative overflow-hidden rounded-3xl">
-              <img src={catMeditation} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />
-            </div>
-          </div>
-          <div>
-            <h2 className="dot-title text-3xl font-bold md:text-5xl">Uživaj v vsebini</h2>
-            <p className="mt-6 text-base text-muted-foreground md:text-lg">
-              Več kot 100 vodenih meditacij, dihalnih vaj in sprostitvenih zvokov. Vse na enem mestu, v slovenskem jeziku — zate, za danes.
+      {/* Mood picker — Headspace style */}
+      <section id="mood" className="py-20">
+        <div className="mx-auto max-w-5xl px-6">
+          <div className="text-center">
+            <h2 className="dot-title text-3xl font-bold md:text-5xl">Kaj danes iščeš?</h2>
+            <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
+              Izberi občutek — predlagamo vaje, ki ti najbolj ustrezajo.
             </p>
-            <Link to="/auth" className="mt-8 inline-block">
-              <Button size="lg" className="rounded-full bg-primary px-8 py-6 text-base font-semibold text-primary-foreground hover:bg-primary/90">
-                Odpri knjižnico
-              </Button>
-            </Link>
+          </div>
+          <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3">
+            {moods.map((m) => {
+              const Icon = m.icon;
+              return (
+                <Link
+                  key={m.label}
+                  to="/auth"
+                  className={`group relative flex aspect-[5/4] flex-col justify-between overflow-hidden rounded-3xl p-5 transition-transform hover:-translate-y-1 ${m.tile}`}
+                >
+                  <Icon className="h-7 w-7 opacity-90" />
+                  <div className="flex items-end justify-between">
+                    <span className="font-display text-lg font-bold leading-tight md:text-xl">{m.label}</span>
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-black/15 transition-colors group-hover:bg-black/25">
+                      <Play className="h-4 w-4 fill-current" />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Categories grid — "All the TV you love" style */}
-      <section id="vsebine" className="py-24">
+      {/* Featured rail — Voyo style */}
+      <section className="py-16">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-8 flex items-end justify-between px-6">
+            <div>
+              <h2 className="dot-title text-2xl font-bold md:text-4xl">Priljubljeno ta teden</h2>
+              <p className="mt-2 text-muted-foreground">Najbolj poslušane seje članov CARIFY.</p>
+            </div>
+            <Link to="/auth" className="hidden text-sm font-semibold text-primary hover:underline md:inline">Glej vse →</Link>
+          </div>
+          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {featured.map((f, i) => (
+              <Link
+                to="/auth"
+                key={f.title}
+                className="group relative w-[220px] shrink-0 snap-start overflow-hidden rounded-2xl md:w-[260px]"
+              >
+                <div className="relative aspect-[3/4] overflow-hidden">
+                  <img src={f.img} alt={f.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-night-deep via-night-deep/20 to-transparent" />
+                  <div className="absolute left-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-black/40 backdrop-blur">
+                    <span className="text-sm font-bold text-white">{i + 1}</span>
+                  </div>
+                  <div className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-white/15 backdrop-blur">
+                    <Lock className="h-3.5 w-3.5" />
+                  </div>
+                </div>
+                <div className="absolute bottom-0 left-0 right-0 p-4">
+                  <p className="text-[10px] font-semibold tracking-[0.15em] text-primary">{f.tag} · {f.duration}</p>
+                  <h3 className="mt-1 text-lg font-bold">{f.title}</h3>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Categories grid */}
+      <section id="vsebine" className="py-20">
         <div className="mx-auto max-w-6xl px-6">
           <div className="text-center">
             <h2 className="dot-title text-3xl font-bold md:text-5xl">Vse, kar potrebuješ za miren dan</h2>
@@ -134,16 +196,19 @@ function Landing() {
         </div>
       </section>
 
-      {/* Any device */}
-      <section className="relative overflow-hidden py-24">
-        <div className="mx-auto max-w-5xl px-6 text-center">
-          <h2 className="dot-title text-3xl font-bold md:text-5xl">Uporabljaj kjerkoli</h2>
-          <p className="mx-auto mt-5 max-w-2xl text-muted-foreground">
-            CARIFY deluje na vseh napravah — telefon, tablica, računalnik. Brez aplikacije, kar v brskalniku.
-          </p>
-          <div className="mt-12 flex justify-center">
-            <img src={devices} alt="CARIFY na napravah" loading="lazy" className="w-full max-w-3xl rounded-3xl" />
-          </div>
+      {/* Promise band */}
+      <section className="py-20">
+        <div className="mx-auto grid max-w-5xl gap-6 px-6 md:grid-cols-3">
+          {[
+            { t: "V slovenščini", d: "Vse vsebine, navodila in podpora v maternem jeziku." },
+            { t: "Brez aplikacije", d: "Deluje v brskalniku na telefonu, tablici in računalniku." },
+            { t: "Začni v 1 minuti", d: "Brez kartice, brez zapletov. Samo eden klik in si znotraj." },
+          ].map((b) => (
+            <div key={b.t} className="rounded-2xl border border-border bg-card p-6">
+              <h3 className="font-display text-lg font-bold">{b.t}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{b.d}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -170,7 +235,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* Orange-band-style CTA (in CARIFY green) */}
+      {/* CTA band */}
       <section id="cenik" className="bg-primary">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-6 py-16 md:flex-row md:items-center">
           <h2 className="font-display text-3xl font-extrabold text-primary-foreground md:text-4xl">

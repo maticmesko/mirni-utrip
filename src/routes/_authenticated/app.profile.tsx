@@ -1,0 +1,82 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Crown, LogOut, Settings, Sparkles } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/app/profile")({
+  ssr: false,
+  component: Profile,
+});
+
+type Sub = { plan_type: string; status: string; expires_at: string | null };
+
+function Profile() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [sub, setSub] = useState<Sub | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return;
+      setEmail(u.user.email ?? "");
+      const { data: p } = await supabase.from("profiles").select("full_name").eq("user_id", u.user.id).maybeSingle();
+      setName(p?.full_name ?? "");
+      const { data: s } = await supabase.from("subscriptions").select("plan_type, status, expires_at").eq("user_id", u.user.id).maybeSingle();
+      setSub(s as Sub | null);
+    })();
+  }, []);
+
+  const isPremium = sub?.plan_type === "lifetime" || (sub?.plan_type === "premium_monthly" && sub?.status === "active");
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/", replace: true });
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl px-5 pt-6 pb-10">
+      <h1 className="font-display text-3xl font-bold">Profil</h1>
+
+      <div className="mt-6 flex items-center gap-4 rounded-3xl bg-card p-5 shadow-sm">
+        <div className="grid h-14 w-14 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
+          {(name || email || "?").slice(0, 1).toUpperCase()}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-display text-lg font-bold">{name || "Član CARIFY"}</h2>
+          <p className="truncate text-sm text-muted-foreground">{email}</p>
+        </div>
+      </div>
+
+      {/* Subscription card */}
+      <div className={`mt-4 overflow-hidden rounded-3xl p-5 shadow-sm ${isPremium ? "bg-gradient-to-br from-gold to-gold-soft text-night-deep" : "bg-gradient-to-br from-primary to-sage text-primary-foreground"}`}>
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider opacity-90">
+          {isPremium ? <Crown className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+          {isPremium ? "Premium član" : "Brezplačen račun"}
+        </div>
+        <h3 className="mt-2 font-display text-2xl font-bold">
+          {sub?.plan_type === "lifetime" ? "Doživljenjski dostop" : isPremium ? "Premium mesečno" : "Nadgradi v Premium"}
+        </h3>
+        <p className="mt-1 text-sm opacity-90">
+          {isPremium ? "Imaš poln dostop do vseh vsebin." : "Odkleni vse meditacije, programe in zvoke."}
+        </p>
+        {!isPremium && (
+          <Link to="/app/paywall">
+            <Button className="mt-4 rounded-full bg-night-deep text-foreground hover:bg-night">Nadgradi</Button>
+          </Link>
+        )}
+      </div>
+
+      <div className="mt-4 divide-y divide-border rounded-3xl bg-card shadow-sm">
+        <button className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-semibold">
+          <Settings className="h-4 w-4 text-muted-foreground" /> Nastavitve
+        </button>
+        <button onClick={logout} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-semibold text-destructive">
+          <LogOut className="h-4 w-4" /> Odjava
+        </button>
+      </div>
+    </div>
+  );
+}
