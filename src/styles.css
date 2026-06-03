@@ -169,3 +169,76 @@
 }
 .pill-tab .pill-dot { width: 0.45rem; height: 0.45rem; border-radius: 9999px; background: var(--sage); }
 
+/* Brand-aligned mood tiles — accessible contrast against text color set per tile */
+.mood-forest { background: linear-gradient(140deg, oklch(0.58 0.09 150), oklch(0.36 0.08 150)); color: oklch(0.97 0.03 95); }
+.mood-sage   { background: linear-gradient(140deg, oklch(0.78 0.08 150), oklch(0.6 0.09 150));  color: oklch(0.18 0.04 165); }
+.mood-cream  { background: linear-gradient(140deg, oklch(0.94 0.04 90),  oklch(0.86 0.07 85));  color: oklch(0.22 0.05 165); }
+.mood-gold   { background: linear-gradient(140deg, oklch(0.86 0.11 85),  oklch(0.74 0.13 75));  color: oklch(0.22 0.05 165); }
+.mood-night  { background: linear-gradient(140deg, oklch(0.34 0.05 165), oklch(0.18 0.04 165)); color: oklch(0.94 0.06 85); }
+.mood-deep   { background: linear-gradient(140deg, oklch(0.46 0.09 145), oklch(0.24 0.05 160)); color: oklch(0.95 0.04 90); }
+
+/* Subtle, accessibility-friendly card animations */
+@keyframes card-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.card-anim {
+  animation: card-rise 360ms cubic-bezier(.2,.7,.2,1) both;
+  transition: transform .25s ease, box-shadow .25s ease, background-color .25s ease;
+  will-change: transform;
+}
+.card-anim:hover { transform: translateY(-2px); box-shadow: 0 8px 24px -12px oklch(0.22 0.04 165 / 0.18); }
+.card-anim:active { transform: translateY(0); }
+.card-anim:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .card-anim, .breathe, .float-slow, .float-slower { animation: none !important; transition: none !important; }
+}
+
+/* ============================ DARK THEME ============================ */
+.dark {
+  --background: oklch(0.16 0.025 165);
+  --foreground: oklch(0.95 0.02 90);
+  --card: oklch(0.22 0.03 165);
+  --card-foreground: oklch(0.95 0.02 90);
+  --popover: oklch(0.22 0.03 165);
+  --popover-foreground: oklch(0.95 0.02 90);
+  --primary: oklch(0.74 0.1 150);
+  --primary-foreground: oklch(0.14 0.03 165);
+  --secondary: oklch(0.28 0.03 165);
+  --secondary-foreground: oklch(0.95 0.02 90);
+  --muted: oklch(0.26 0.025 165);
+  --muted-foreground: oklch(0.78 0.02 90);
+  --accent: oklch(0.32 0.05 150);
+  --accent-foreground: oklch(0.95 0.04 90);
+  --destructive: oklch(0.66 0.2 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.3 0.025 165);
+  --input: oklch(0.3 0.025 165);
+  --ring: oklch(0.74 0.1 150);
+  --sage: oklch(0.74 0.08 150);
+  --sage-soft: oklch(0.3 0.05 150);
+  --cream: oklch(0.95 0.02 90);
+  --surface-warm: oklch(0.2 0.025 165);
+  --gold: oklch(0.82 0.11 85);
+  --gold-soft: oklch(0.42 0.08 85);
+}
+
+/* Landing in dark mode */
+.dark .landing {
+  --background: oklch(0.15 0.025 165);
+  --foreground: oklch(0.95 0.02 90);
+  --card: oklch(0.21 0.03 165);
+  --card-foreground: oklch(0.95 0.02 90);
+  --muted: oklch(0.26 0.025 165);
+  --muted-foreground: oklch(0.78 0.02 90);
+  --primary: var(--sage);
+  --primary-foreground: oklch(0.14 0.03 165);
+  --secondary: oklch(0.26 0.03 165);
+  --secondary-foreground: oklch(0.95 0.02 90);
+  --accent: oklch(0.3 0.05 150);
+  --accent-foreground: oklch(0.95 0.02 90);
+  --border: oklch(0.3 0.025 165);
+  background-color: oklch(0.15 0.025 165);
+  color: oklch(0.95 0.02 90);
+}
+.dark .pill-tab { background: var(--card); color: var(--foreground); border-color: var(--border); }
+.dark .pill-tab[data-active="true"] { background: var(--sage); color: oklch(0.14 0.03 165); border-color: var(--sage); }
+
+
