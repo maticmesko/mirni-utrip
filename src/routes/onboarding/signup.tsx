@@ -85,13 +85,13 @@ function SignupStep() {
       subtitle={`Izbran paket: ${planLabel}`}
     >
       <form onSubmit={onSubmit} className="space-y-4 rounded-3xl bg-card p-6 shadow-sm">
-        {email ? (
+        {!editingEmail && email ? (
           <div className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm">
             <Mail className="h-4 w-4 text-primary" />
             <span className="truncate font-medium">{email}</span>
             <button
               type="button"
-              onClick={() => setEmail("")}
+              onClick={() => setEditingEmail(true)}
               className="ml-auto text-xs font-semibold text-primary underline"
             >
               Spremeni
@@ -107,6 +107,7 @@ function SignupStep() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tvoj@email.si"
+              autoFocus
             />
           </div>
         )}
