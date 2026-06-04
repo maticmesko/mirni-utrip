@@ -36,9 +36,9 @@ function MoodStep() {
 
   return (
     <OnboardingShell
-      step={2}
+      step={3}
       total={5}
-      back="/onboarding"
+      back="/onboarding/reason"
       title={name ? `Kako se počutiš danes, ${name}?` : "Kako se počutiš danes?"}
       subtitle="Brez sodbe — samo trenuten občutek."
     >

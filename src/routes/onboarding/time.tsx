@@ -46,7 +46,7 @@ function TimeStep() {
 
   return (
     <OnboardingShell
-      step={4}
+      step={5}
       total={5}
       back="/onboarding/goal"
       title={name ? `${name}, koliko časa dnevno?` : "Koliko časa dnevno?"}

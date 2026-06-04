@@ -34,7 +34,7 @@ function GoalStep() {
 
   return (
     <OnboardingShell
-      step={3}
+      step={4}
       total={5}
       back="/onboarding/mood"
       title={name ? `${name}, kateri cilj te najbolj nagovori?` : "Kateri cilj te najbolj nagovori?"}
