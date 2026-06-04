@@ -7,11 +7,11 @@ export function Logo({ variant, className = "h-7" }: { variant?: "primary" | "in
   const { theme, mounted } = useTheme();
   const resolved = variant ?? (mounted && theme === "dark" ? "inverse" : "primary");
   return (
-    <Link to="/" className="inline-flex items-center">
+    <Link to="/" className="inline-flex flex-none items-center">
       <img
         src={resolved === "inverse" ? logoInverse : logo}
         alt="CARIFY"
-        className={className}
+        className={`max-w-none flex-none object-contain ${className}`}
         style={{ background: "transparent" }}
       />
     </Link>
