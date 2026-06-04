@@ -5,6 +5,7 @@ import { writeOnboarding, readOnboarding } from "@/lib/onboarding-store";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/onboarding/")({
   ssr: false,
@@ -15,7 +16,12 @@ function NameStep() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
 
-  useEffect(() => setName(readOnboarding().name ?? ""), []);
+  useEffect(() => {
+    setName(readOnboarding().name ?? "");
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) navigate({ to: "/app", replace: true });
+    });
+  }, [navigate]);
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
