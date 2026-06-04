@@ -34,9 +34,12 @@ export function OnboardingShell({
         ) : (
           <Link to="/" aria-label="Domov"><Logo className="h-7" /></Link>
         )}
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {step} / {total}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {step} / {total}
+          </span>
+          <ThemeToggle />
+        </div>
       </header>
       <div className="mx-auto max-w-xl px-5">
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
