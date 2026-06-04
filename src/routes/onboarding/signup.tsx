@@ -23,9 +23,12 @@ function SignupStep() {
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState<"free" | "premium_monthly" | "lifetime">("free");
 
+  const [editingEmail, setEditingEmail] = useState(false);
+
   useEffect(() => {
     const d = readOnboarding();
     if (d.email) setEmail(d.email);
+    else setEditingEmail(true);
     if (d.name) setName(d.name);
     if (d.plan) setPlan(d.plan);
   }, []);
