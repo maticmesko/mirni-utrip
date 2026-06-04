@@ -13,7 +13,10 @@ import catMeditation from "@/assets/cat-meditation.jpg";
 import catBreathing from "@/assets/cat-breathing.jpg";
 import catSleep from "@/assets/cat-sleep.jpg";
 import catSounds from "@/assets/cat-sounds.jpg";
-import { Play, Sparkles, Moon, Wind, Heart, Brain, Sun, Lock, ArrowRight, Check } from "lucide-react";
+import avatarAna from "@/assets/avatar-ana.jpg";
+import avatarMatej from "@/assets/avatar-matej.jpg";
+import avatarPetra from "@/assets/avatar-petra.jpg";
+import { Play, Sparkles, Moon, Wind, Heart, Brain, Sun, Lock, ArrowRight, Check, Star, Download, Timer, Users } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
@@ -102,9 +105,34 @@ const panels: Panel[] = [
 ];
 
 const testimonials = [
-  { q: "Končno meditacije v slovenščini, ki jih razumem. Dnevni ritual je postal del mojega dneva.", a: "Ana, 34" },
-  { q: "Dihalne vaje pred sestanki so mi spremenile življenje. Pet zvezdic.", a: "Matej, 41" },
-  { q: "Zaspala sem prvič po mesecih. Pravljice za odrasle so zlate.", a: "Petra, 28" },
+  {
+    q: "Končno meditacije v slovenščini, ki jih razumem. Dnevni ritual je postal del mojega dneva.",
+    name: "Ana K.",
+    role: "34, Ljubljana",
+    img: avatarAna,
+    accent: "linear-gradient(140deg, oklch(0.93 0.05 145), oklch(0.82 0.08 150))",
+  },
+  {
+    q: "Dihalne vaje pred sestanki so mi spremenile življenje. Pet zvezdic.",
+    name: "Matej P.",
+    role: "41, Maribor",
+    img: avatarMatej,
+    accent: "linear-gradient(140deg, oklch(0.88 0.09 85), oklch(0.74 0.13 75))",
+  },
+  {
+    q: "Zaspala sem prvič po mesecih. Pravljice za odrasle so zlate.",
+    name: "Petra R.",
+    role: "28, Koper",
+    img: avatarPetra,
+    accent: "linear-gradient(140deg, oklch(0.55 0.1 150), oklch(0.36 0.08 150))",
+  },
+];
+
+const socialStats = [
+  { icon: Star, value: "4.9", label: "Ocena uporabnikov" },
+  { icon: Download, value: "25K+", label: "Prenosov" },
+  { icon: Timer, value: "1.2M+", label: "Minut meditacije" },
+  { icon: Users, value: "8.500+", label: "Aktivnih članov" },
 ];
 
 const faqs = [
@@ -350,20 +378,92 @@ function Landing() {
         </div>
       </section>
 
-      {/* Testimonials */}
+      {/* Social proof — stats strip */}
+      <section className="py-12">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary/15 via-card to-card p-8 shadow-sm md:p-12">
+            <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
+              <div className="flex -space-x-3">
+                {testimonials.map((t) => (
+                  <img
+                    key={t.name}
+                    src={t.img}
+                    alt={t.name}
+                    loading="lazy"
+                    width={40}
+                    height={40}
+                    className="h-10 w-10 rounded-full border-2 border-background object-cover"
+                  />
+                ))}
+              </div>
+              <span className="rounded-full bg-background/80 px-4 py-1.5 text-xs font-semibold text-foreground backdrop-blur">
+                8.500+ ljudi že meditira s CARIFY
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-6 text-center md:grid-cols-4">
+              {socialStats.map((s) => {
+                const Icon = s.icon;
+                return (
+                  <div key={s.label} className="flex flex-col items-center gap-1">
+                    <Icon className="h-5 w-5 text-primary" />
+                    <span className="font-display text-3xl font-extrabold md:text-4xl">{s.value}</span>
+                    <span className="text-xs font-medium text-muted-foreground">{s.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials — editorial style with avatars */}
       <section className="relative py-20">
         <div className="mx-auto max-w-6xl px-6">
           <div className="text-center">
             <h2 className="mx-auto max-w-3xl font-display text-4xl font-extrabold md:text-5xl">
               Člani CARIFY živijo bolj <span className="text-primary">mirne</span> dni
             </h2>
+            <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
+              Resnične zgodbe iz naše skupnosti.
+            </p>
           </div>
-          <div className="mt-14 grid gap-5 md:grid-cols-3">
-            {testimonials.map((t) => (
-              <div key={t.q} className="card-anim rounded-3xl bg-card p-7 shadow-sm">
-                <p className="text-base leading-relaxed text-foreground">&ldquo;{t.q}&rdquo;</p>
-                <p className="mt-5 text-sm font-semibold text-muted-foreground">{t.a}</p>
-              </div>
+          <div className="mt-14 grid gap-6 md:grid-cols-3">
+            {testimonials.map((t, i) => (
+              <figure
+                key={t.name}
+                className={`card-anim group relative flex flex-col overflow-hidden rounded-3xl bg-card p-7 shadow-sm ${
+                  i === 1 ? "md:-translate-y-3" : ""
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-60 blur-2xl"
+                  style={{ background: t.accent }}
+                />
+                <div className="flex items-center gap-1 text-amber-400">
+                  {Array.from({ length: 5 }).map((_, k) => (
+                    <Star key={k} className="h-4 w-4 fill-current" />
+                  ))}
+                </div>
+                <blockquote className="relative mt-4 text-lg leading-relaxed text-foreground">
+                  <span className="absolute -left-1 -top-3 font-display text-5xl leading-none text-primary/30">&ldquo;</span>
+                  <p className="relative">{t.q}</p>
+                </blockquote>
+                <figcaption className="mt-6 flex items-center gap-3 border-t border-border/60 pt-5">
+                  <img
+                    src={t.img}
+                    alt={t.name}
+                    loading="lazy"
+                    width={48}
+                    height={48}
+                    className="h-12 w-12 rounded-full object-cover ring-2 ring-background"
+                  />
+                  <div>
+                    <div className="font-display text-sm font-bold">{t.name}</div>
+                    <div className="text-xs text-muted-foreground">{t.role}</div>
+                  </div>
+                </figcaption>
+              </figure>
             ))}
           </div>
         </div>
