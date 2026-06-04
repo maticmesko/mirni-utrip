@@ -63,7 +63,12 @@ const plans: Plan[] = [
   },
 ];
 
-export function PricingCards({ ctaTo = "/onboarding" }: { ctaTo?: string }) {
+export function PricingCards({ ctaTo = "/onboarding" }: { ctaTo?: "/onboarding" | "/onboarding/signup" }) {
+  const navigate = useNavigate();
+  const go = (planKey: Plan["key"]) => {
+    writeOnboarding({ plan: planKey });
+    navigate({ to: ctaTo });
+  };
   return (
     <div className="grid gap-5 md:grid-cols-3">
       {plans.map((p) => {
@@ -98,9 +103,9 @@ export function PricingCards({ ctaTo = "/onboarding" }: { ctaTo?: string }) {
                 </li>
               ))}
             </ul>
-            <Link
-              to={ctaTo}
-              search={{ plan: p.key }}
+            <button
+              type="button"
+              onClick={() => go(p.key)}
               className={`mt-6 inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition-colors ${
                 p.highlight
                   ? "bg-primary text-primary-foreground hover:bg-primary/90"
@@ -108,7 +113,7 @@ export function PricingCards({ ctaTo = "/onboarding" }: { ctaTo?: string }) {
               }`}
             >
               {p.cta}
-            </Link>
+            </button>
           </div>
         );
       })}
