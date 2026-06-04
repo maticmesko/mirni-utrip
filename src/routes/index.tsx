@@ -195,18 +195,18 @@ function Landing() {
     <div className="landing min-h-screen overflow-hidden">
       {/* Nav */}
       <header className="absolute top-0 left-0 right-0 z-30">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <Logo className="h-7" />
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 md:px-6 md:py-5">
+          <Logo className="h-5 md:h-7" />
           <nav className="hidden items-center gap-8 text-sm font-medium text-foreground/80 md:flex">
             <a href="#vsebine" className="hover:text-foreground">Vsebine</a>
             <a href="#mood" className="hover:text-foreground">Kaj iščeš</a>
             <a href="#cenik" className="hover:text-foreground">Paketi</a>
             <a href="#faq" className="hover:text-foreground">Pomoč</a>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 md:gap-2">
             <ThemeToggle />
-            <Link to="/auth"><Button variant="ghost" size="sm">Prijava</Button></Link>
-            <Link to="/onboarding"><Button size="sm" className="rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary/90">Začni brezplačno</Button></Link>
+            <Link to="/auth" className="hidden sm:inline"><Button variant="ghost" size="sm">Prijava</Button></Link>
+            <Link to="/onboarding"><Button size="sm" className="rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 md:px-5 md:text-sm">Začni</Button></Link>
           </div>
         </div>
       </header>
