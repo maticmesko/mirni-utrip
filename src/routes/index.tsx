@@ -196,7 +196,7 @@ function Landing() {
       {/* Nav */}
       <header className="absolute top-0 left-0 right-0 z-30">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 md:px-6 md:py-5">
-          <Logo className="h-8 md:h-7" />
+          <Logo className="h-auto w-[168px] md:h-7 md:w-auto" />
           <nav className="hidden items-center gap-8 text-sm font-medium text-foreground/80 md:flex">
             <a href="#vsebine" className="hover:text-foreground">Vsebine</a>
             <a href="#mood" className="hover:text-foreground">Kaj iščeš</a>
@@ -206,7 +206,7 @@ function Landing() {
           <div className="flex items-center gap-1.5 md:gap-2">
             <ThemeToggle className="h-8 w-8 shadow-none md:h-9 md:w-9" />
             <Link to="/auth" className="hidden sm:inline"><Button variant="ghost" size="sm">Prijava</Button></Link>
-            <Link to="/onboarding" className="hidden min-[380px]:inline-flex"><Button size="sm" className="rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 md:px-5 md:text-sm">Začni</Button></Link>
+            <Link to="/onboarding" className="hidden md:inline-flex"><Button size="sm" className="rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 md:px-5 md:text-sm">Začni</Button></Link>
           </div>
         </div>
       </header>
