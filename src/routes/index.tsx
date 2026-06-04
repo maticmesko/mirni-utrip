@@ -1,13 +1,20 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Logo } from "@/components/app/Logo";
+import { PricingCards } from "@/components/landing/PricingCards";
+import { PreviewPlayer, BreathingPreview } from "@/components/landing/PreviewPlayer";
+import { captureLead } from "@/lib/leads.functions";
+import { writeOnboarding } from "@/lib/onboarding-store";
 import catMeditation from "@/assets/cat-meditation.jpg";
 import catBreathing from "@/assets/cat-breathing.jpg";
 import catSleep from "@/assets/cat-sleep.jpg";
 import catSounds from "@/assets/cat-sounds.jpg";
-import { Play, Sparkles, Moon, Wind, Heart, Brain, Sun, Lock } from "lucide-react";
+import { Play, Sparkles, Moon, Wind, Heart, Brain, Sun, Lock, ArrowRight, Check } from "lucide-react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,6 +47,7 @@ type Panel = {
   img: string;
   duration: string;
   trackTitle: string;
+  kind: "audio" | "breath";
 };
 
 const panels: Panel[] = [
@@ -49,10 +57,11 @@ const panels: Panel[] = [
     bg: "linear-gradient(140deg, oklch(0.93 0.05 145), oklch(0.82 0.08 150))",
     text: "oklch(0.18 0.04 165)",
     title: "Knjižnica dobrega počutja",
-    body: "Več kot 100+ vodenih meditacij v slovenščini — za stres, jutranji zagon, pomiritev ali samo zato, ker si to zaslužiš.",
+    body: "Več kot 100+ vodenih meditacij v slovenščini — za stres, jutranji zagon ali samo zato, ker si to zaslužiš.",
     img: catMeditation,
     duration: "5:15",
-    trackTitle: "Dihaj v mir",
+    trackTitle: "Dihaj v mir — preview",
+    kind: "audio",
   },
   {
     key: "spanje",
@@ -63,7 +72,8 @@ const panels: Panel[] = [
     body: "Pravljice za odrasle, zvoki dežja in vodeni spalni rituali — vse, kar potrebuješ, da zaspiš lažje.",
     img: catSleep,
     duration: "10:00",
-    trackTitle: "Globok večerni umik",
+    trackTitle: "Globok večerni umik — preview",
+    kind: "audio",
   },
   {
     key: "dihanje",
@@ -71,10 +81,11 @@ const panels: Panel[] = [
     bg: "linear-gradient(140deg, oklch(0.88 0.09 85), oklch(0.74 0.13 75))",
     text: "oklch(0.22 0.05 165)",
     title: "1 minuta. Velika sprememba.",
-    body: "Box dihanje, 4-7-8, kratke vaje za umiritev živčnega sistema — kjerkoli si.",
+    body: "Box dihanje, 4-7-8, kratke vaje za umiritev živčnega sistema — kjerkoli si. Preizkusi takoj.",
     img: catBreathing,
     duration: "1:00",
     trackTitle: "Box dihanje",
+    kind: "breath",
   },
   {
     key: "zvoki",
@@ -85,7 +96,8 @@ const panels: Panel[] = [
     body: "Gozd, dež, ocean, beli šum. Pusti vklopljeno med delom, branjem ali pred spanjem.",
     img: catSounds,
     duration: "∞",
-    trackTitle: "Gozdni dež",
+    trackTitle: "Gozdni dež — preview",
+    kind: "audio",
   },
 ];
 
@@ -103,6 +115,49 @@ const faqs = [
   { q: "Katere plačilne metode podpirate?", a: "Vse glavne kartice (Visa, Mastercard) preko varnega Stripe plačila." },
 ];
 
+function EmailCapture({ source = "hero" }: { source?: string }) {
+  const navigate = useNavigate();
+  const capture = useServerFn(captureLead);
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    setLoading(true);
+    const res = await capture({ data: { email, source } }).catch(() => ({ ok: false, error: "network" }));
+    setLoading(false);
+    if (!res.ok) {
+      toast.error("Email ni veljaven. Poskusi znova.");
+      return;
+    }
+    writeOnboarding({ email: email.trim().toLowerCase() });
+    navigate({ to: "/onboarding" });
+  };
+
+  return (
+    <form onSubmit={onSubmit} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
+      <Input
+        type="email"
+        required
+        placeholder="tvoj@email.si"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className="h-12 flex-1 rounded-full border-2 bg-white px-5 text-base"
+      />
+      <Button
+        type="submit"
+        disabled={loading}
+        size="lg"
+        className="h-12 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary/90"
+      >
+        {loading ? "…" : "Začni brezplačno"}
+        <ArrowRight className="ml-1 h-4 w-4" />
+      </Button>
+    </form>
+  );
+}
+
 function Landing() {
   const [activePanel, setActivePanel] = useState(panels[0].key);
   const current = panels.find((p) => p.key === activePanel) ?? panels[0];
@@ -114,77 +169,54 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <Logo className="h-7" />
           <nav className="hidden items-center gap-8 text-sm font-medium text-foreground/80 md:flex">
-            <a href="#mood" className="hover:text-foreground">Kaj iščeš</a>
             <a href="#vsebine" className="hover:text-foreground">Vsebine</a>
-            <a href="#cenik" className="hover:text-foreground">Cenik</a>
+            <a href="#mood" className="hover:text-foreground">Kaj iščeš</a>
+            <a href="#cenik" className="hover:text-foreground">Paketi</a>
             <a href="#faq" className="hover:text-foreground">Pomoč</a>
           </nav>
           <div className="flex items-center gap-2">
             <Link to="/auth"><Button variant="ghost" size="sm">Prijava</Button></Link>
-            <Link to="/auth"><Button size="sm" className="rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary/90">Začni brezplačno</Button></Link>
+            <Link to="/onboarding"><Button size="sm" className="rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary/90">Začni brezplačno</Button></Link>
           </div>
         </div>
       </header>
 
-      {/* Hero — soft, friendly */}
-      <section className="relative pt-32 pb-20 md:pt-40 md:pb-28">
-        <div className="blob h-72 w-72 -top-10 -left-10" style={{ background: "oklch(0.86 0.1 85)" }} />
-        <div className="blob h-80 w-80 top-20 right-0" style={{ background: "oklch(0.84 0.08 150)" }} />
-        <div className="blob h-64 w-64 bottom-0 left-1/3" style={{ background: "oklch(0.78 0.06 90)" }} />
-
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 md:grid-cols-2">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-1.5 text-xs font-semibold text-foreground/70 backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5 text-primary" /> Slovenska wellness aplikacija
-            </span>
-            <h1 className="mt-5 font-display text-5xl font-extrabold leading-[1.02] tracking-tight md:text-7xl">
-              Tvoj miren <br className="hidden md:block" />
-              prostor. <span className="text-primary">Vsak dan.</span>
-            </h1>
-            <p className="mt-6 max-w-md text-lg text-muted-foreground">
-              Meditacije, dihalne vaje, sprostitveni zvoki, spanje in dnevnik počutja — v slovenščini, kjerkoli si.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/auth">
-                <Button size="lg" className="rounded-full bg-primary px-8 py-6 text-base font-semibold text-primary-foreground hover:bg-primary/90">
-                  Začni brezplačno
-                </Button>
-              </Link>
-              <span className="text-sm text-muted-foreground">Brez kartice · 7 dni Premium</span>
-            </div>
+      {/* Hero — clean, no blob */}
+      <section className="relative pt-32 pb-16 md:pt-40 md:pb-20">
+        <div className="mx-auto max-w-3xl px-6 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-xs font-semibold text-foreground/70 backdrop-blur">
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> Slovenska wellness aplikacija
+          </span>
+          <h1 className="mt-5 font-display text-5xl font-extrabold leading-[1.02] tracking-tight md:text-7xl">
+            Tvoj miren prostor. <span className="text-primary">Vsak dan.</span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
+            Meditacije, dihalne vaje, sprostitveni zvoki, spanje in dnevnik počutja — v slovenščini, kjerkoli si.
+          </p>
+          <div className="mt-8 flex flex-col items-center gap-3">
+            <EmailCapture source="hero" />
+            <span className="text-xs text-muted-foreground">Brez kartice · Začni v 60 sekundah</span>
           </div>
 
-          {/* Friendly blob illustration */}
-          <div className="relative mx-auto flex aspect-square w-full max-w-md items-center justify-center">
-            <div className="absolute inset-6 rounded-full" style={{ background: "radial-gradient(circle at 30% 30%, oklch(0.93 0.05 145), oklch(0.62 0.08 145))" }} />
-            <div className="float-slow absolute left-0 top-10 grid h-20 w-20 place-items-center rounded-full bg-white shadow-lg">
-              <Moon className="h-8 w-8 text-[oklch(0.32_0.06_165)]" />
-            </div>
-            <div className="float-slower absolute right-2 top-0 grid h-16 w-16 place-items-center rounded-full shadow-lg" style={{ background: "oklch(0.86 0.1 85)" }}>
-              <Sun className="h-6 w-6" />
-            </div>
-            <div className="float-slow absolute bottom-6 right-6 grid h-24 w-24 place-items-center rounded-full bg-white shadow-lg">
-              <Wind className="h-9 w-9 text-primary" />
-            </div>
-            <div className="float-slower absolute bottom-0 left-4 grid h-16 w-16 place-items-center rounded-full shadow-lg" style={{ background: "oklch(0.93 0.05 145)" }}>
-              <Heart className="h-6 w-6 text-primary" />
-            </div>
-            {/* Cute blob face */}
-            <div className="relative grid h-44 w-44 place-items-center rounded-full bg-white/30 backdrop-blur breathe">
-              <div className="grid h-28 w-28 place-items-center rounded-full bg-white shadow-xl">
-                <div className="flex gap-3">
-                  <span className="block h-2 w-2 rounded-full bg-foreground" />
-                  <span className="block h-2 w-2 rounded-full bg-foreground" />
-                </div>
-              </div>
-            </div>
+          {/* Stat strip */}
+          <div className="mx-auto mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm">
+            <span className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> 100+ meditacij</span>
+            <span className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> 50+ dihalnih vaj</span>
+            <span className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> Zvoki, spanje, dnevnik</span>
           </div>
         </div>
       </section>
 
-      {/* Pill-tabbed feature panels — Headspace style */}
-      <section id="vsebine" className="py-16">
+      {/* Pill-tabbed feature panels with FUNCTIONAL preview */}
+      <section id="vsebine" className="py-12">
         <div className="mx-auto max-w-7xl px-6">
+          <div className="text-center mb-6">
+            <h2 className="dot-title text-3xl font-bold md:text-4xl">Poslušaj preview takoj</h2>
+            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+              Preden se odločiš — preizkusi 30-sekundni vzorec katere koli kategorije.
+            </p>
+          </div>
+
           <div className="flex flex-nowrap gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:justify-center md:flex-wrap">
             {panels.map((p) => (
               <button
@@ -206,21 +238,14 @@ function Landing() {
           >
             <div className="grid items-center gap-10 md:grid-cols-2">
               <div className="relative order-2 md:order-1">
-                <div className="float-slow relative mx-auto aspect-[3/4] w-full max-w-xs overflow-hidden rounded-3xl shadow-2xl">
+                <div className="relative mx-auto aspect-[3/4] w-full max-w-xs overflow-hidden rounded-3xl shadow-2xl">
                   <img src={current.img} alt={current.title} loading="lazy" className="h-full w-full object-cover" />
-                  <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/90 p-3 backdrop-blur">
-                    <div className="flex items-center gap-3">
-                      <span className="grid h-9 w-9 place-items-center rounded-full bg-foreground text-background">
-                        <Play className="h-4 w-4 fill-current" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-foreground">{current.trackTitle}</p>
-                        <div className="mt-1 h-1 rounded-full bg-foreground/10">
-                          <div className="h-1 w-1/3 rounded-full bg-foreground/60" />
-                        </div>
-                      </div>
-                      <span className="text-[10px] font-semibold text-foreground/70">{current.duration}</span>
-                    </div>
+                  <div className="absolute inset-x-4 bottom-4">
+                    {current.kind === "audio" ? (
+                      <PreviewPlayer title={current.trackTitle} duration={current.duration} />
+                    ) : (
+                      <BreathingPreview />
+                    )}
                   </div>
                 </div>
               </div>
@@ -228,9 +253,9 @@ function Landing() {
                 <h2 className="font-display text-4xl font-extrabold leading-tight md:text-5xl">{current.title}</h2>
                 <p className="mt-5 max-w-md text-base md:text-lg" style={{ color: current.text, opacity: 0.85 }}>{current.body}</p>
                 <div className="mt-8">
-                  <Link to="/auth">
+                  <Link to="/onboarding">
                     <Button size="lg" className="rounded-full bg-white px-7 py-5 text-sm font-semibold text-foreground hover:bg-white/90">
-                      Raziskuj knjižnico
+                      Raziskuj polno knjižnico
                     </Button>
                   </Link>
                 </div>
@@ -240,7 +265,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* Mood picker — brand-tinted */}
+      {/* Mood picker */}
       <section id="mood" className="py-20">
         <div className="mx-auto max-w-5xl px-6">
           <div className="text-center">
@@ -255,7 +280,7 @@ function Landing() {
               return (
                 <Link
                   key={m.label}
-                  to="/auth"
+                  to="/onboarding"
                   className={`group relative flex aspect-[5/4] flex-col justify-between overflow-hidden rounded-3xl p-5 shadow-sm transition-transform hover:-translate-y-1 ${m.cls}`}
                 >
                   <Icon className="h-7 w-7 opacity-90" />
@@ -272,11 +297,11 @@ function Landing() {
         </div>
       </section>
 
-      {/* Library preview — Headspace big cards */}
-      <section className="py-20">
+      {/* Library preview */}
+      <section className="py-16">
         <div className="mx-auto max-w-7xl">
           <div className="px-6 text-center">
-            <h2 className="dot-title text-3xl font-bold md:text-5xl">Raziščite knjižnico</h2>
+            <h2 className="dot-title text-3xl font-bold md:text-5xl">Kaj te čaka v knjižnici</h2>
             <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
               Sveže vsebine vsak teden. Za vsak dan, za vsako razpoloženje.
             </p>
@@ -285,11 +310,11 @@ function Landing() {
             {[
               { title: "Spoznaj Mir", body: "Personalizirana priporočila", tag: "Novo", cls: "tile-2" },
               { title: "Pomiri večer", body: "Pomagaj si zaspati", tag: "Trending", cls: "tile-4" },
-              { title: "Družinska zbirka", body: "Skupne vaje s otroki", tag: "Priljubljeno", cls: "tile-3" },
+              { title: "Družinska zbirka", body: "Skupne vaje z otroki", tag: "Priljubljeno", cls: "tile-3" },
               { title: "Brez panike", body: "Orodja za stresne dni", tag: "Trending", cls: "tile-1" },
             ].map((card) => (
               <Link
-                to="/auth"
+                to="/onboarding"
                 key={card.title}
                 className={`group relative flex aspect-[3/4] w-[240px] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl p-6 shadow-sm transition-transform hover:-translate-y-1 md:w-[260px] ${card.cls}`}
               >
@@ -307,23 +332,35 @@ function Landing() {
         </div>
       </section>
 
-      {/* Testimonials — playful blob doodles */}
-      <section className="relative py-24">
+      {/* Pricing */}
+      <section id="cenik" className="py-20">
         <div className="mx-auto max-w-6xl px-6">
-          <div className="relative text-center">
-            <span className="float-slow absolute -top-2 left-4 grid h-12 w-12 place-items-center rounded-full" style={{ background: "oklch(0.86 0.1 85)" }}>
-              <Sun className="h-5 w-5 text-foreground" />
-            </span>
-            <span className="float-slower absolute right-6 top-4 grid h-12 w-12 place-items-center rounded-full" style={{ background: "oklch(0.93 0.05 145)" }}>
-              <Heart className="h-5 w-5 text-primary" />
-            </span>
+          <div className="text-center">
+            <h2 className="dot-title font-display text-3xl font-extrabold md:text-5xl">Preprost dostop. Tvoj tempo.</h2>
+            <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
+              Začni brezplačno. Nadgradi, ko boš pripravljen/a.
+            </p>
+          </div>
+          <div className="mt-12">
+            <PricingCards />
+          </div>
+          <p className="mt-8 text-center text-xs text-muted-foreground">
+            Plačila varno preko Stripe · Odpoveš lahko kadarkoli
+          </p>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <section className="relative py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="text-center">
             <h2 className="mx-auto max-w-3xl font-display text-4xl font-extrabold md:text-5xl">
               Člani CARIFY živijo bolj <span className="text-primary">mirne</span> dni
             </h2>
           </div>
           <div className="mt-14 grid gap-5 md:grid-cols-3">
             {testimonials.map((t) => (
-              <div key={t.q} className="rounded-3xl bg-card p-7 shadow-sm">
+              <div key={t.q} className="card-anim rounded-3xl bg-card p-7 shadow-sm">
                 <p className="text-base leading-relaxed text-foreground">&ldquo;{t.q}&rdquo;</p>
                 <p className="mt-5 text-sm font-semibold text-muted-foreground">{t.a}</p>
               </div>
@@ -354,16 +391,15 @@ function Landing() {
       </section>
 
       {/* CTA band */}
-      <section id="cenik" className="px-6 py-16">
+      <section className="px-6 py-16">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 rounded-[2rem] bg-primary p-10 text-primary-foreground md:flex-row md:items-center md:p-14">
-          <h2 className="font-display text-3xl font-extrabold md:text-4xl">
-            Neomejen dostop do CARIFY Premium
-          </h2>
-          <Link to="/auth">
-            <Button size="lg" className="rounded-full bg-white px-8 py-6 text-base font-semibold text-foreground hover:bg-white/90">
-              Izberi naročnino
-            </Button>
-          </Link>
+          <div>
+            <h2 className="font-display text-3xl font-extrabold md:text-4xl">
+              Začni z mirom danes.
+            </h2>
+            <p className="mt-2 max-w-md opacity-90">Vpiši email — v 60 sekundah dobiš svoj prilagojen načrt.</p>
+          </div>
+          <EmailCapture source="cta-band" />
         </div>
       </section>
 
@@ -389,8 +425,8 @@ function Landing() {
             <h4 className="text-sm font-bold uppercase tracking-wider text-foreground">Račun</h4>
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li><Link to="/auth" className="hover:text-foreground">Prijava</Link></li>
-              <li><Link to="/auth" className="hover:text-foreground">Registracija</Link></li>
-              <li><a href="#cenik" className="hover:text-foreground">Cenik</a></li>
+              <li><Link to="/onboarding" className="hover:text-foreground">Začni brezplačno</Link></li>
+              <li><a href="#cenik" className="hover:text-foreground">Paketi</a></li>
             </ul>
           </div>
           <div>
