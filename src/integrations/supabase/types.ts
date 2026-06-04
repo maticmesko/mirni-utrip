@@ -174,6 +174,36 @@ export type Database = {
         }
         Relationships: []
       }
+      leads: {
+        Row: {
+          converted_user_id: string | null
+          created_at: string
+          email: string
+          id: string
+          onboarding_data: Json | null
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          converted_user_id?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          onboarding_data?: Json | null
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          converted_user_id?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          onboarding_data?: Json | null
+          source?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       mood_checkins: {
         Row: {
           created_at: string
@@ -213,6 +243,9 @@ export type Database = {
           full_name: string | null
           id: string
           onboarding_completed: boolean
+          onboarding_completed_at: string | null
+          onboarding_reason: string | null
+          onboarding_time_minutes: number | null
           primary_goal: string | null
           updated_at: string
           user_id: string
@@ -223,6 +256,9 @@ export type Database = {
           full_name?: string | null
           id?: string
           onboarding_completed?: boolean
+          onboarding_completed_at?: string | null
+          onboarding_reason?: string | null
+          onboarding_time_minutes?: number | null
           primary_goal?: string | null
           updated_at?: string
           user_id: string
@@ -233,6 +269,9 @@ export type Database = {
           full_name?: string | null
           id?: string
           onboarding_completed?: boolean
+          onboarding_completed_at?: string | null
+          onboarding_reason?: string | null
+          onboarding_time_minutes?: number | null
           primary_goal?: string | null
           updated_at?: string
           user_id?: string
