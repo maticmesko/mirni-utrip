@@ -1,11 +1,19 @@
 import { Link } from "@tanstack/react-router";
 import logo from "@/assets/logo-primary.png";
 import logoInverse from "@/assets/logo-inverse.png";
+import { useTheme } from "@/hooks/use-theme";
 
-export function Logo({ variant = "primary", className = "h-7" }: { variant?: "primary" | "inverse"; className?: string }) {
+export function Logo({ variant, className = "h-7" }: { variant?: "primary" | "inverse"; className?: string }) {
+  const { theme, mounted } = useTheme();
+  const resolved = variant ?? (mounted && theme === "dark" ? "inverse" : "primary");
   return (
     <Link to="/" className="inline-flex items-center">
-      <img src={variant === "inverse" ? logoInverse : logo} alt="CARIFY" className={className} />
+      <img
+        src={resolved === "inverse" ? logoInverse : logo}
+        alt="CARIFY"
+        className={className}
+        style={{ background: "transparent" }}
+      />
     </Link>
   );
 }
