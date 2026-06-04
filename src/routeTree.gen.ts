@@ -15,6 +15,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
 import { Route as OnboardingTimeRouteImport } from './routes/onboarding/time'
 import { Route as OnboardingSignupRouteImport } from './routes/onboarding/signup'
+import { Route as OnboardingPreparingRouteImport } from './routes/onboarding/preparing'
 import { Route as OnboardingPlanRouteImport } from './routes/onboarding/plan'
 import { Route as OnboardingMoodRouteImport } from './routes/onboarding/mood'
 import { Route as OnboardingGoalRouteImport } from './routes/onboarding/goal'
@@ -52,6 +53,11 @@ const OnboardingTimeRoute = OnboardingTimeRouteImport.update({
 const OnboardingSignupRoute = OnboardingSignupRouteImport.update({
   id: '/onboarding/signup',
   path: '/onboarding/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingPreparingRoute = OnboardingPreparingRouteImport.update({
+  id: '/onboarding/preparing',
+  path: '/onboarding/preparing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingPlanRoute = OnboardingPlanRouteImport.update({
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/mood': typeof OnboardingMoodRoute
   '/onboarding/plan': typeof OnboardingPlanRoute
+  '/onboarding/preparing': typeof OnboardingPreparingRoute
   '/onboarding/signup': typeof OnboardingSignupRoute
   '/onboarding/time': typeof OnboardingTimeRoute
   '/onboarding/': typeof OnboardingIndexRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/mood': typeof OnboardingMoodRoute
   '/onboarding/plan': typeof OnboardingPlanRoute
+  '/onboarding/preparing': typeof OnboardingPreparingRoute
   '/onboarding/signup': typeof OnboardingSignupRoute
   '/onboarding/time': typeof OnboardingTimeRoute
   '/onboarding': typeof OnboardingIndexRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/mood': typeof OnboardingMoodRoute
   '/onboarding/plan': typeof OnboardingPlanRoute
+  '/onboarding/preparing': typeof OnboardingPreparingRoute
   '/onboarding/signup': typeof OnboardingSignupRoute
   '/onboarding/time': typeof OnboardingTimeRoute
   '/onboarding/': typeof OnboardingIndexRoute
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/onboarding/goal'
     | '/onboarding/mood'
     | '/onboarding/plan'
+    | '/onboarding/preparing'
     | '/onboarding/signup'
     | '/onboarding/time'
     | '/onboarding/'
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/onboarding/goal'
     | '/onboarding/mood'
     | '/onboarding/plan'
+    | '/onboarding/preparing'
     | '/onboarding/signup'
     | '/onboarding/time'
     | '/onboarding'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/onboarding/goal'
     | '/onboarding/mood'
     | '/onboarding/plan'
+    | '/onboarding/preparing'
     | '/onboarding/signup'
     | '/onboarding/time'
     | '/onboarding/'
@@ -209,6 +221,7 @@ export interface RootRouteChildren {
   OnboardingGoalRoute: typeof OnboardingGoalRoute
   OnboardingMoodRoute: typeof OnboardingMoodRoute
   OnboardingPlanRoute: typeof OnboardingPlanRoute
+  OnboardingPreparingRoute: typeof OnboardingPreparingRoute
   OnboardingSignupRoute: typeof OnboardingSignupRoute
   OnboardingTimeRoute: typeof OnboardingTimeRoute
   OnboardingIndexRoute: typeof OnboardingIndexRoute
@@ -256,6 +269,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding/signup'
       fullPath: '/onboarding/signup'
       preLoaderRoute: typeof OnboardingSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/preparing': {
+      id: '/onboarding/preparing'
+      path: '/onboarding/preparing'
+      fullPath: '/onboarding/preparing'
+      preLoaderRoute: typeof OnboardingPreparingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding/plan': {
@@ -361,6 +381,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingGoalRoute: OnboardingGoalRoute,
   OnboardingMoodRoute: OnboardingMoodRoute,
   OnboardingPlanRoute: OnboardingPlanRoute,
+  OnboardingPreparingRoute: OnboardingPreparingRoute,
   OnboardingSignupRoute: OnboardingSignupRoute,
   OnboardingTimeRoute: OnboardingTimeRoute,
   OnboardingIndexRoute: OnboardingIndexRoute,

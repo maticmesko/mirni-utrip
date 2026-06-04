@@ -20,8 +20,13 @@ const moods = [
 function MoodStep() {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<string | null>(null);
+  const [name, setName] = useState<string>("");
 
-  useEffect(() => setSelected(readOnboarding().mood ?? null), []);
+  useEffect(() => {
+    const d = readOnboarding();
+    setSelected(d.mood ?? null);
+    setName(d.name ?? "");
+  }, []);
 
   const pick = (key: string) => {
     setSelected(key);
@@ -34,7 +39,7 @@ function MoodStep() {
       step={2}
       total={5}
       back="/onboarding"
-      title="Kako se počutiš danes?"
+      title={name ? `Kako se počutiš danes, ${name}?` : "Kako se počutiš danes?"}
       subtitle="Brez sodbe — samo trenuten občutek."
     >
       <div className="grid grid-cols-3 gap-3">

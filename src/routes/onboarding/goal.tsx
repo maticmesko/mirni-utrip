@@ -18,8 +18,13 @@ const goals = [
 function GoalStep() {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<string | null>(null);
+  const [name, setName] = useState<string>("");
 
-  useEffect(() => setSelected(readOnboarding().goal ?? null), []);
+  useEffect(() => {
+    const d = readOnboarding();
+    setSelected(d.goal ?? null);
+    setName(d.name ?? "");
+  }, []);
 
   const pick = (key: string) => {
     setSelected(key);
@@ -32,7 +37,7 @@ function GoalStep() {
       step={3}
       total={5}
       back="/onboarding/mood"
-      title="Kateri cilj te najbolj nagovori?"
+      title={name ? `${name}, kateri cilj te najbolj nagovori?` : "Kateri cilj te najbolj nagovori?"}
     >
       <div className="space-y-3">
         {goals.map((g) => {

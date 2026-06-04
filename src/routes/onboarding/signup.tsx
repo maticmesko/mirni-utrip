@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { readOnboarding, clearOnboarding } from "@/lib/onboarding-store";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { Mail } from "lucide-react";
 
 export const Route = createFileRoute("/onboarding/signup")({
   ssr: false,
@@ -18,26 +19,37 @@ function SignupStep() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState<"free" | "premium_monthly" | "lifetime">("free");
 
   useEffect(() => {
     const d = readOnboarding();
     if (d.email) setEmail(d.email);
+    if (d.name) setName(d.name);
     if (d.plan) setPlan(d.plan);
   }, []);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (password.length < 6) {
+      toast.error("Geslo mora imeti vsaj 6 znakov.");
+      return;
+    }
+    if (password !== confirm) {
+      toast.error("Gesli se ne ujemata.");
+      return;
+    }
+    if (!email) {
+      toast.error("Manjka e-pošta. Začni vprašalnik znova.");
+      return;
+    }
     setLoading(true);
     const { error, data } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: {
-          full_name: name,
-          onboarding: readOnboarding(),
-        },
+        data: { full_name: name, onboarding: readOnboarding() },
         emailRedirectTo: `${window.location.origin}/app`,
       },
     });
@@ -49,7 +61,6 @@ function SignupStep() {
     clearOnboarding();
     if (plan !== "free") {
       toast.success("Račun ustvarjen! Pripravljamo plačilo…");
-      // TODO (Faza 2): preusmeritev na Stripe Checkout (createCheckoutSession serverFn)
       toast.message("Stripe povezava bo aktivna v naslednjem koraku.");
     } else {
       toast.success("Račun ustvarjen!");
@@ -67,22 +78,26 @@ function SignupStep() {
       step={5}
       total={5}
       back="/onboarding/plan"
-      title="Še zadnji korak"
+      title={name ? `${name}, še zadnji korak` : "Še zadnji korak"}
       subtitle={`Izbran paket: ${planLabel}`}
     >
       <form onSubmit={onSubmit} className="space-y-4 rounded-3xl bg-card p-6 shadow-sm">
+        <div className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm">
+          <Mail className="h-4 w-4 text-primary" />
+          <span className="truncate font-medium">{email || "—"}</span>
+          <Link to="/onboarding" className="ml-auto text-xs font-semibold text-primary underline">Spremeni</Link>
+        </div>
+
         <div className="space-y-1.5">
-          <Label htmlFor="name">Ime</Label>
-          <Input id="name" required value={name} onChange={(e) => setName(e.target.value)} />
+          <Label htmlFor="password">Izberi geslo</Label>
+          <Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Vsaj 6 znakov" />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="email">E-pošta</Label>
-          <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="password">Geslo</Label>
-          <Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p className="text-xs text-muted-foreground">Vsaj 6 znakov.</p>
+          <Label htmlFor="confirm">Ponovi geslo</Label>
+          <Input id="confirm" type="password" required minLength={6} value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Še enkrat geslo" />
+          {confirm && confirm !== password && (
+            <p className="text-xs text-destructive">Gesli se ne ujemata.</p>
+          )}
         </div>
         <Button type="submit" disabled={loading} size="lg" className="w-full rounded-full bg-primary py-6 text-base font-semibold">
           {loading ? "Trenutek…" : plan === "free" ? "Ustvari račun" : "Ustvari račun in plačaj"}

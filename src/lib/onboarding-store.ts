@@ -1,6 +1,7 @@
 // Tiny localStorage helper for the onboarding quiz answers (pre-signup).
 export type OnboardingAnswers = {
   email?: string;
+  name?: string;
   reason?: string;
   mood?: string;
   goal?: string;

@@ -21,8 +21,13 @@ function TimeStep() {
   const navigate = useNavigate();
   const save = useServerFn(saveLeadOnboarding);
   const [selected, setSelected] = useState<number | null>(null);
+  const [name, setName] = useState<string>("");
 
-  useEffect(() => setSelected(readOnboarding().time ?? null), []);
+  useEffect(() => {
+    const d = readOnboarding();
+    setSelected(d.time ?? null);
+    setName(d.name ?? "");
+  }, []);
 
   const pick = async (key: number) => {
     setSelected(key);
@@ -36,7 +41,7 @@ function TimeStep() {
         },
       }).catch(() => undefined);
     }
-    setTimeout(() => navigate({ to: "/onboarding/plan" }), 180);
+    setTimeout(() => navigate({ to: "/onboarding/preparing" }), 180);
   };
 
   return (
@@ -44,7 +49,7 @@ function TimeStep() {
       step={4}
       total={5}
       back="/onboarding/goal"
-      title="Koliko časa dnevno?"
+      title={name ? `${name}, koliko časa dnevno?` : "Koliko časa dnevno?"}
       subtitle="Tudi malo šteje. Vsak dan."
     >
       <div className="grid grid-cols-2 gap-3">
