@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -217,15 +218,22 @@ function StartDialog() {
 }
 
 function Landing() {
+  const navigate = useNavigate();
   const [activePanel, setActivePanel] = useState(panels[0].key);
   const current = panels.find((p) => p.key === activePanel) ?? panels[0];
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) navigate({ to: "/app", replace: true });
+    });
+  }, [navigate]);
 
   return (
     <div className="landing min-h-screen overflow-hidden">
       {/* Nav */}
       <header className="absolute top-0 left-0 right-0 z-30">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 md:px-6 md:py-5">
-          <Logo className="h-auto w-[168px] md:h-7 md:w-auto" />
+          <Logo className="h-7" />
           <nav className="hidden items-center gap-8 text-sm font-medium text-foreground/80 md:flex">
             <a href="#vsebine" className="hover:text-foreground">Vsebine</a>
             <a href="#mood" className="hover:text-foreground">Kaj iščeš</a>
