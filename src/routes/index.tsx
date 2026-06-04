@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Logo } from "@/components/app/Logo";
+import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { PricingCards } from "@/components/landing/PricingCards";
 import { PreviewPlayer, BreathingPreview } from "@/components/landing/PreviewPlayer";
 import { captureLead } from "@/lib/leads.functions";
@@ -171,7 +172,7 @@ function EmailCapture({ source = "hero" }: { source?: string }) {
         placeholder="tvoj@email.si"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="h-12 flex-1 rounded-full border-2 bg-white px-5 text-base"
+        className="h-12 flex-1 rounded-full border-2 bg-card px-5 text-base"
       />
       <Button
         type="submit"
@@ -203,6 +204,7 @@ function Landing() {
             <a href="#faq" className="hover:text-foreground">Pomoč</a>
           </nav>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link to="/auth"><Button variant="ghost" size="sm">Prijava</Button></Link>
             <Link to="/onboarding"><Button size="sm" className="rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary/90">Začni brezplačno</Button></Link>
           </div>
@@ -212,7 +214,7 @@ function Landing() {
       {/* Hero — clean, no blob */}
       <section className="relative pt-32 pb-16 md:pt-40 md:pb-20">
         <div className="mx-auto max-w-3xl px-6 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-xs font-semibold text-foreground/70 backdrop-blur">
+          <span className="inline-flex items-center gap-2 rounded-full bg-card/80 px-4 py-1.5 text-xs font-semibold text-foreground/70 backdrop-blur">
             <Sparkles className="h-3.5 w-3.5 text-primary" /> Slovenska wellness aplikacija
           </span>
           <h1 className="mt-5 font-display text-5xl font-extrabold leading-[1.02] tracking-tight md:text-7xl">
