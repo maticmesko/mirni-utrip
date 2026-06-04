@@ -188,6 +188,34 @@ function EmailCapture({ source = "hero" }: { source?: string }) {
   );
 }
 
+function StartDialog() {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button size="sm" className="rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 md:px-5 md:text-sm">Začni</Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md rounded-3xl">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">Dobrodošel/a v CARIFY</DialogTitle>
+          <DialogDescription>Imaš že račun ali si nov/a tukaj?</DialogDescription>
+        </DialogHeader>
+        <div className="mt-4 flex flex-col gap-3">
+          <Link to="/onboarding">
+            <Button size="lg" className="w-full rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
+              Registracija — začni brezplačno
+            </Button>
+          </Link>
+          <Link to="/auth">
+            <Button size="lg" variant="outline" className="w-full rounded-full">
+              Prijava
+            </Button>
+          </Link>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function Landing() {
   const [activePanel, setActivePanel] = useState(panels[0].key);
   const current = panels.find((p) => p.key === activePanel) ?? panels[0];
