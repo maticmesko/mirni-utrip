@@ -1,5 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { Check, Crown, Sparkles, Infinity as InfinityIcon } from "lucide-react";
+import { writeOnboarding } from "@/lib/onboarding-store";
 
 type Plan = {
   key: "free" | "premium_monthly" | "lifetime";
