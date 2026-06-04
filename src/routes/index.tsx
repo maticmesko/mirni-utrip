@@ -206,7 +206,7 @@ function Landing() {
           <div className="flex items-center gap-1.5 md:gap-2">
             <ThemeToggle className="h-8 w-8 shadow-none md:h-9 md:w-9" />
             <Link to="/auth" className="hidden sm:inline"><Button variant="ghost" size="sm">Prijava</Button></Link>
-            <Link to="/onboarding" className="hidden md:inline-flex"><Button size="sm" className="rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 md:px-5 md:text-sm">Začni</Button></Link>
+            <StartDialog />
           </div>
         </div>
       </header>
