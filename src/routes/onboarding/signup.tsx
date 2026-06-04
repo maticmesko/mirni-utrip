@@ -82,11 +82,31 @@ function SignupStep() {
       subtitle={`Izbran paket: ${planLabel}`}
     >
       <form onSubmit={onSubmit} className="space-y-4 rounded-3xl bg-card p-6 shadow-sm">
-        <div className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm">
-          <Mail className="h-4 w-4 text-primary" />
-          <span className="truncate font-medium">{email || "—"}</span>
-          <Link to="/onboarding" className="ml-auto text-xs font-semibold text-primary underline">Spremeni</Link>
-        </div>
+        {email ? (
+          <div className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm">
+            <Mail className="h-4 w-4 text-primary" />
+            <span className="truncate font-medium">{email}</span>
+            <button
+              type="button"
+              onClick={() => setEmail("")}
+              className="ml-auto text-xs font-semibold text-primary underline"
+            >
+              Spremeni
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <Label htmlFor="email">E-pošta</Label>
+            <Input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tvoj@email.si"
+            />
+          </div>
+        )}
 
         <div className="space-y-1.5">
           <Label htmlFor="password">Izberi geslo</Label>
