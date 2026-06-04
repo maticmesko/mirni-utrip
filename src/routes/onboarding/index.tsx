@@ -2,86 +2,57 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
 import { writeOnboarding, readOnboarding } from "@/lib/onboarding-store";
-import { Brain, Moon, Sparkles, Wind, Sun, Heart } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/onboarding/")({
   ssr: false,
-  component: ReasonStep,
+  component: NameStep,
 });
 
-const reasons = [
-  { key: "stres", label: "Manj stresa", icon: Sparkles },
-  { key: "spanec", label: "Boljši spanec", icon: Moon },
-  { key: "tesnoba", label: "Manj tesnobe", icon: Wind },
-  { key: "energija", label: "Več energije", icon: Sun },
-  { key: "fokus", label: "Več fokusa", icon: Brain },
-  { key: "skrb", label: "Skrb zase", icon: Heart },
-];
-
-function ReasonStep() {
+function NameStep() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
 
-  useEffect(() => {
-    const d = readOnboarding();
-    setName(d.name ?? "");
-    setSelected(d.reason ?? null);
-  }, []);
+  useEffect(() => setName(readOnboarding().name ?? ""), []);
 
-  const pick = (key: string) => {
-    if (!name.trim()) return;
-    setSelected(key);
-    writeOnboarding({ reason: key, name: name.trim() });
-    setTimeout(() => navigate({ to: "/onboarding/mood" }), 180);
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    writeOnboarding({ name: trimmed });
+    navigate({ to: "/onboarding/welcome" });
   };
 
   return (
-    <OnboardingShell step={1} total={5} title="Najprej — kako ti je ime?" subtitle="Da te bomo lahko nagovorili po imenu.">
-      <div className="mb-6 space-y-2">
-        <Label htmlFor="name">Tvoje ime</Label>
+    <OnboardingShell
+      step={1}
+      total={5}
+      title="Kako ti je ime?"
+      subtitle="Da te bomo lahko nagovorili po imenu in pot naredili bolj osebno."
+    >
+      <form onSubmit={onSubmit} className="space-y-5">
         <Input
-          id="name"
+          autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
-          onBlur={() => name.trim() && writeOnboarding({ name: name.trim() })}
           placeholder="Npr. Ana"
-          className="h-12 rounded-2xl text-base"
+          maxLength={40}
+          className="h-14 rounded-2xl border-2 bg-card px-5 text-lg"
         />
-      </div>
-
-      <h2 className="font-display text-lg font-bold">
-        {name.trim() ? `${name.trim()}, zakaj si tu?` : "Zakaj si tu?"}
-      </h2>
-      <p className="mt-1 text-sm text-muted-foreground">Izberi, kaj ti je trenutno najpomembnejše.</p>
-
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        {reasons.map((r) => {
-          const Icon = r.icon;
-          const active = selected === r.key;
-          const disabled = !name.trim();
-          return (
-            <button
-              key={r.key}
-              type="button"
-              disabled={disabled}
-              onClick={() => pick(r.key)}
-              className={`card-anim flex aspect-square flex-col items-start justify-between rounded-3xl p-5 text-left shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                active ? "bg-primary text-primary-foreground ring-2 ring-primary" : "bg-card"
-              }`}
-            >
-              <Icon className="h-7 w-7 opacity-90" />
-              <span className="font-display text-lg font-bold leading-tight">{r.label}</span>
-            </button>
-          );
-        })}
-      </div>
-      {!name.trim() && (
-        <p className="mt-4 text-center text-xs text-muted-foreground">Vpiši ime za nadaljevanje.</p>
-      )}
+        <Button
+          type="submit"
+          size="lg"
+          disabled={!name.trim()}
+          className="h-14 w-full rounded-full bg-primary text-base font-semibold"
+        >
+          Nadaljuj <ArrowRight className="ml-1 h-4 w-4" />
+        </Button>
+        <p className="text-center text-xs text-muted-foreground">
+          Brez sodbe. Brez hitenja. Tvoj tempo.
+        </p>
+      </form>
     </OnboardingShell>
   );
 }
