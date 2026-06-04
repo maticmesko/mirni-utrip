@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { Logo } from "@/components/app/Logo";
 import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { PricingCards } from "@/components/landing/PricingCards";
@@ -187,6 +188,34 @@ function EmailCapture({ source = "hero" }: { source?: string }) {
   );
 }
 
+function StartDialog() {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button size="sm" className="rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 md:px-5 md:text-sm">Začni</Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md rounded-3xl">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">Dobrodošel/a v CARIFY</DialogTitle>
+          <DialogDescription>Imaš že račun ali si nov/a tukaj?</DialogDescription>
+        </DialogHeader>
+        <div className="mt-4 flex flex-col gap-3">
+          <Link to="/onboarding">
+            <Button size="lg" className="w-full rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
+              Registracija — začni brezplačno
+            </Button>
+          </Link>
+          <Link to="/auth">
+            <Button size="lg" variant="outline" className="w-full rounded-full">
+              Prijava
+            </Button>
+          </Link>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function Landing() {
   const [activePanel, setActivePanel] = useState(panels[0].key);
   const current = panels.find((p) => p.key === activePanel) ?? panels[0];
@@ -206,7 +235,7 @@ function Landing() {
           <div className="flex items-center gap-1.5 md:gap-2">
             <ThemeToggle className="h-8 w-8 shadow-none md:h-9 md:w-9" />
             <Link to="/auth" className="hidden sm:inline"><Button variant="ghost" size="sm">Prijava</Button></Link>
-            <Link to="/onboarding" className="hidden md:inline-flex"><Button size="sm" className="rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 md:px-5 md:text-sm">Začni</Button></Link>
+            <StartDialog />
           </div>
         </div>
       </header>
