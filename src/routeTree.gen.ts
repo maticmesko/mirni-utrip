@@ -12,6 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
+import { Route as OnboardingTimeRouteImport } from './routes/onboarding/time'
+import { Route as OnboardingSignupRouteImport } from './routes/onboarding/signup'
+import { Route as OnboardingPlanRouteImport } from './routes/onboarding/plan'
+import { Route as OnboardingMoodRouteImport } from './routes/onboarding/mood'
+import { Route as OnboardingGoalRouteImport } from './routes/onboarding/goal'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedAppSoundsRouteImport } from './routes/_authenticated/app.sounds'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
@@ -31,6 +37,36 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
+  id: '/onboarding/',
+  path: '/onboarding/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingTimeRoute = OnboardingTimeRouteImport.update({
+  id: '/onboarding/time',
+  path: '/onboarding/time',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingSignupRoute = OnboardingSignupRouteImport.update({
+  id: '/onboarding/signup',
+  path: '/onboarding/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingPlanRoute = OnboardingPlanRouteImport.update({
+  id: '/onboarding/plan',
+  path: '/onboarding/plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingMoodRoute = OnboardingMoodRouteImport.update({
+  id: '/onboarding/mood',
+  path: '/onboarding/mood',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingGoalRoute = OnboardingGoalRouteImport.update({
+  id: '/onboarding/goal',
+  path: '/onboarding/goal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
@@ -68,6 +104,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
+  '/onboarding/goal': typeof OnboardingGoalRoute
+  '/onboarding/mood': typeof OnboardingMoodRoute
+  '/onboarding/plan': typeof OnboardingPlanRoute
+  '/onboarding/signup': typeof OnboardingSignupRoute
+  '/onboarding/time': typeof OnboardingTimeRoute
+  '/onboarding/': typeof OnboardingIndexRoute
   '/app/journal': typeof AuthenticatedAppJournalRoute
   '/app/library': typeof AuthenticatedAppLibraryRoute
   '/app/paywall': typeof AuthenticatedAppPaywallRoute
@@ -78,6 +120,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
+  '/onboarding/goal': typeof OnboardingGoalRoute
+  '/onboarding/mood': typeof OnboardingMoodRoute
+  '/onboarding/plan': typeof OnboardingPlanRoute
+  '/onboarding/signup': typeof OnboardingSignupRoute
+  '/onboarding/time': typeof OnboardingTimeRoute
+  '/onboarding': typeof OnboardingIndexRoute
   '/app/journal': typeof AuthenticatedAppJournalRoute
   '/app/library': typeof AuthenticatedAppLibraryRoute
   '/app/paywall': typeof AuthenticatedAppPaywallRoute
@@ -90,6 +138,12 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
+  '/onboarding/goal': typeof OnboardingGoalRoute
+  '/onboarding/mood': typeof OnboardingMoodRoute
+  '/onboarding/plan': typeof OnboardingPlanRoute
+  '/onboarding/signup': typeof OnboardingSignupRoute
+  '/onboarding/time': typeof OnboardingTimeRoute
+  '/onboarding/': typeof OnboardingIndexRoute
   '/_authenticated/app/journal': typeof AuthenticatedAppJournalRoute
   '/_authenticated/app/library': typeof AuthenticatedAppLibraryRoute
   '/_authenticated/app/paywall': typeof AuthenticatedAppPaywallRoute
@@ -102,6 +156,12 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/app'
+    | '/onboarding/goal'
+    | '/onboarding/mood'
+    | '/onboarding/plan'
+    | '/onboarding/signup'
+    | '/onboarding/time'
+    | '/onboarding/'
     | '/app/journal'
     | '/app/library'
     | '/app/paywall'
@@ -112,6 +172,12 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/app'
+    | '/onboarding/goal'
+    | '/onboarding/mood'
+    | '/onboarding/plan'
+    | '/onboarding/signup'
+    | '/onboarding/time'
+    | '/onboarding'
     | '/app/journal'
     | '/app/library'
     | '/app/paywall'
@@ -123,6 +189,12 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/app'
+    | '/onboarding/goal'
+    | '/onboarding/mood'
+    | '/onboarding/plan'
+    | '/onboarding/signup'
+    | '/onboarding/time'
+    | '/onboarding/'
     | '/_authenticated/app/journal'
     | '/_authenticated/app/library'
     | '/_authenticated/app/paywall'
@@ -134,6 +206,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  OnboardingGoalRoute: typeof OnboardingGoalRoute
+  OnboardingMoodRoute: typeof OnboardingMoodRoute
+  OnboardingPlanRoute: typeof OnboardingPlanRoute
+  OnboardingSignupRoute: typeof OnboardingSignupRoute
+  OnboardingTimeRoute: typeof OnboardingTimeRoute
+  OnboardingIndexRoute: typeof OnboardingIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -157,6 +235,48 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/': {
+      id: '/onboarding/'
+      path: '/onboarding'
+      fullPath: '/onboarding/'
+      preLoaderRoute: typeof OnboardingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/time': {
+      id: '/onboarding/time'
+      path: '/onboarding/time'
+      fullPath: '/onboarding/time'
+      preLoaderRoute: typeof OnboardingTimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/signup': {
+      id: '/onboarding/signup'
+      path: '/onboarding/signup'
+      fullPath: '/onboarding/signup'
+      preLoaderRoute: typeof OnboardingSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/plan': {
+      id: '/onboarding/plan'
+      path: '/onboarding/plan'
+      fullPath: '/onboarding/plan'
+      preLoaderRoute: typeof OnboardingPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/mood': {
+      id: '/onboarding/mood'
+      path: '/onboarding/mood'
+      fullPath: '/onboarding/mood'
+      preLoaderRoute: typeof OnboardingMoodRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/goal': {
+      id: '/onboarding/goal'
+      path: '/onboarding/goal'
+      fullPath: '/onboarding/goal'
+      preLoaderRoute: typeof OnboardingGoalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app': {
@@ -238,7 +358,23 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  OnboardingGoalRoute: OnboardingGoalRoute,
+  OnboardingMoodRoute: OnboardingMoodRoute,
+  OnboardingPlanRoute: OnboardingPlanRoute,
+  OnboardingSignupRoute: OnboardingSignupRoute,
+  OnboardingTimeRoute: OnboardingTimeRoute,
+  OnboardingIndexRoute: OnboardingIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
