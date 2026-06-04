@@ -172,7 +172,7 @@ function EmailCapture({ source = "hero" }: { source?: string }) {
         placeholder="tvoj@email.si"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="h-12 flex-1 rounded-full border-2 bg-white px-5 text-base"
+        className="h-12 flex-1 rounded-full border-2 bg-card px-5 text-base"
       />
       <Button
         type="submit"
