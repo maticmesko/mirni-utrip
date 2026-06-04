@@ -203,6 +203,7 @@ function Landing() {
             <a href="#faq" className="hover:text-foreground">Pomoč</a>
           </nav>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link to="/auth"><Button variant="ghost" size="sm">Prijava</Button></Link>
             <Link to="/onboarding"><Button size="sm" className="rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary/90">Začni brezplačno</Button></Link>
           </div>
