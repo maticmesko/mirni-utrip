@@ -11,7 +11,7 @@ export function Logo({ variant, className = "h-7" }: { variant?: "primary" | "in
       <img
         src={resolved === "inverse" ? logoInverse : logo}
         alt="CARIFY"
-        className={`w-auto max-w-none flex-none object-contain ${className}`}
+        className={`max-w-none flex-none object-contain ${className}`}
         style={{ background: "transparent" }}
       />
     </Link>
