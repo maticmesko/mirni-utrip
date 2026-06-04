@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Logo } from "@/components/app/Logo";
+import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { PricingCards } from "@/components/landing/PricingCards";
 import { PreviewPlayer, BreathingPreview } from "@/components/landing/PreviewPlayer";
 import { captureLead } from "@/lib/leads.functions";
