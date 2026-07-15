@@ -34,11 +34,14 @@ import {
 
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
-  beforeLoad: async ({ context }) => {
-    const { data: isAdmin } = await supabase.rpc("has_role", {
-      _user_id: (context as { user: { id: string } }).user.id,
+  beforeLoad: async () => {
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user) throw redirect({ to: "/auth" });
+    const { data: isAdmin, error } = await supabase.rpc("has_role", {
+      _user_id: u.user.id,
       _role: "admin",
     });
+    if (error) console.error("has_role error", error);
     if (!isAdmin) throw redirect({ to: "/app" });
   },
   component: AdminPage,
