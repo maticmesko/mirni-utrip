@@ -86,6 +86,11 @@ function Profile() {
       <ThemeRow />
 
       <div className="mt-4 divide-y divide-border rounded-3xl bg-card shadow-sm card-anim">
+        {isAdmin && (
+          <Link to="/admin" className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-semibold">
+            <Shield className="h-4 w-4 text-primary" aria-hidden="true" /> Admin panel
+          </Link>
+        )}
         <button onClick={changePassword} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-semibold">
           <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Spremeni geslo
         </button>
