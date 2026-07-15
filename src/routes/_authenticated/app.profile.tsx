@@ -18,6 +18,7 @@ function Profile() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [sub, setSub] = useState<Sub | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     (async () => {
