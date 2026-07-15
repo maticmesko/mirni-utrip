@@ -86,6 +86,11 @@ function AuthPage() {
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? "Trenutek..." : "Prijavi se"}
                 </Button>
+                <div className="text-center">
+                  <Link to="/forgot-password" className="text-xs font-semibold text-primary underline">
+                    Pozabljeno geslo?
+                  </Link>
+                </div>
               </form>
             </TabsContent>
 

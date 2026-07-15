@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Crown, LogOut, Settings, Sparkles, Moon, Sun } from "lucide-react";
+import { Crown, LogOut, Settings, Sparkles, Moon, Sun, KeyRound } from "lucide-react";
+import { toast } from "sonner";
 import { useTheme } from "@/hooks/use-theme";
 
 export const Route = createFileRoute("/_authenticated/app/profile")({
@@ -35,6 +36,15 @@ function Profile() {
   const logout = async () => {
     await supabase.auth.signOut();
     navigate({ to: "/", replace: true });
+  };
+
+  const changePassword = async () => {
+    if (!email) return;
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Poslali smo ti e-pošto s povezavo za spremembo gesla.");
   };
 
   return (
@@ -73,6 +83,9 @@ function Profile() {
       <ThemeRow />
 
       <div className="mt-4 divide-y divide-border rounded-3xl bg-card shadow-sm card-anim">
+        <button onClick={changePassword} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-semibold">
+          <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Spremeni geslo
+        </button>
         <button className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-semibold">
           <Settings className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Nastavitve
         </button>
