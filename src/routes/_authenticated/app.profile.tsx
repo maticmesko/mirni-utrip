@@ -38,6 +38,15 @@ function Profile() {
     navigate({ to: "/", replace: true });
   };
 
+  const changePassword = async () => {
+    if (!email) return;
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Poslali smo ti e-pošto s povezavo za spremembo gesla.");
+  };
+
   return (
     <div className="mx-auto max-w-2xl px-5 pt-6 pb-10">
       <h1 className="font-display text-3xl font-bold">Profil</h1>
