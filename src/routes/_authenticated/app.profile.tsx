@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Crown, LogOut, Settings, Sparkles, Moon, Sun, KeyRound } from "lucide-react";
+import { Crown, LogOut, Settings, Sparkles, Moon, Sun, KeyRound, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { useTheme } from "@/hooks/use-theme";
 
