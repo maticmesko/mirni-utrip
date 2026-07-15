@@ -29,6 +29,8 @@ function Profile() {
       setName(p?.full_name ?? "");
       const { data: s } = await supabase.from("subscriptions").select("plan_type, status, expires_at").eq("user_id", u.user.id).maybeSingle();
       setSub(s as Sub | null);
+      const { data: adminCheck } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
+      setIsAdmin(!!adminCheck);
     })();
   }, []);
 
