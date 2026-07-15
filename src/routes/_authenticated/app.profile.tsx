@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Crown, LogOut, Settings, Sparkles, Moon, Sun, KeyRound } from "lucide-react";
+import { Crown, LogOut, Settings, Sparkles, Moon, Sun, KeyRound, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -18,6 +18,7 @@ function Profile() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [sub, setSub] = useState<Sub | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -28,6 +29,8 @@ function Profile() {
       setName(p?.full_name ?? "");
       const { data: s } = await supabase.from("subscriptions").select("plan_type, status, expires_at").eq("user_id", u.user.id).maybeSingle();
       setSub(s as Sub | null);
+      const { data: adminCheck } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
+      setIsAdmin(!!adminCheck);
     })();
   }, []);
 
@@ -83,6 +86,11 @@ function Profile() {
       <ThemeRow />
 
       <div className="mt-4 divide-y divide-border rounded-3xl bg-card shadow-sm card-anim">
+        {isAdmin && (
+          <Link to="/admin" className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-semibold">
+            <Shield className="h-4 w-4 text-primary" aria-hidden="true" /> Admin panel
+          </Link>
+        )}
         <button onClick={changePassword} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-semibold">
           <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Spremeni geslo
         </button>
