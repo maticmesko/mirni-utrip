@@ -1,0 +1,110 @@
+// Skupni tipi in pomožne funkcije za vsebine (varno za brskalnik).
+
+export type ContentItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  category: string;
+  duration_minutes: number;
+  is_premium: boolean;
+  is_featured: boolean;
+  media_type: string;
+  media_url: string | null;
+  thumbnail_url: string | null;
+};
+
+export const CONTENT_COLUMNS =
+  "id, title, description, category, duration_minutes, is_premium, is_featured, media_type, media_url, thumbnail_url";
+
+export type CategorySlug =
+  | "meditacije"
+  | "dihalne-vaje"
+  | "spanje"
+  | "zvoki"
+  | "joga"
+  | "raztezanje"
+  | "afirmacije"
+  | "programi";
+
+const ALIASES: Record<string, CategorySlug> = {
+  meditacije: "meditacije",
+  meditacija: "meditacije",
+  "dihalne-vaje": "dihalne-vaje",
+  "dihalna-vaja": "dihalne-vaje",
+  dihanje: "dihalne-vaje",
+  spanje: "spanje",
+  spanec: "spanje",
+  zvoki: "zvoki",
+  zvok: "zvoki",
+  "sprostitveni-zvoki": "zvoki",
+  joga: "joga",
+  raztezanje: "raztezanje",
+  afirmacije: "afirmacije",
+  afirmacija: "afirmacije",
+  programi: "programi",
+  program: "programi",
+};
+
+/**
+ * Baza hrani slug-e (npr. "dihalne-vaje"), admin pa oznake (npr. "Dihanje").
+ * Oboje pretvori v isti slug; neznane vrednosti vrne poenostavljene.
+ */
+export function normalizeCategory(raw: string | null | undefined): string {
+  const key = (raw ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\s_]+/g, "-");
+  return ALIASES[key] ?? key;
+}
+
+export const CATEGORY_LABELS: Record<CategorySlug, string> = {
+  meditacije: "Meditacija",
+  "dihalne-vaje": "Dihanje",
+  spanje: "Spanje",
+  zvoki: "Zvoki",
+  joga: "Joga",
+  raztezanje: "Raztezanje",
+  afirmacije: "Afirmacije",
+  programi: "Program",
+};
+
+export function categoryLabel(raw: string | null | undefined): string {
+  const slug = normalizeCategory(raw);
+  return (CATEGORY_LABELS as Record<string, string>)[slug] ?? (raw ?? "");
+}
+
+export const LIBRARY_FILTERS: { slug: CategorySlug | "vse"; label: string }[] = [
+  { slug: "vse", label: "Vse" },
+  { slug: "meditacije", label: "Meditacija" },
+  { slug: "dihalne-vaje", label: "Dihanje" },
+  { slug: "spanje", label: "Spanje" },
+  { slug: "zvoki", label: "Zvoki" },
+  { slug: "joga", label: "Joga" },
+  { slug: "raztezanje", label: "Raztezanje" },
+  { slug: "afirmacije", label: "Afirmacije" },
+];
+
+export function isVideo(item: Pick<ContentItem, "media_type">) {
+  return item.media_type === "video";
+}
+
+/** Zvoki narave se privzeto ponavljajo. */
+export function isSound(item: Pick<ContentItem, "media_type" | "category">) {
+  return item.media_type === "sound" || normalizeCategory(item.category) === "zvoki";
+}
+
+/** Vsebina ima posnetek, ki ga lahko predvajamo. Dihalne vaje in besedila brez posnetka ga nimajo. */
+export function hasRecording(item: Pick<ContentItem, "media_url">) {
+  return !!item.media_url && item.media_url.trim().length > 0;
+}
+
+export function formatTime(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) seconds = 0;
+  const s = Math.floor(seconds % 60);
+  const m = Math.floor((seconds / 60) % 60);
+  const h = Math.floor(seconds / 3600);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}

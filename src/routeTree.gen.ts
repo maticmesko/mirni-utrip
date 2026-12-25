@@ -25,6 +25,7 @@ import { Route as OnboardingMoodRouteImport } from './routes/onboarding/mood'
 import { Route as OnboardingGoalRouteImport } from './routes/onboarding/goal'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppSoundsRouteImport } from './routes/_authenticated/app.sounds'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
 import { Route as AuthenticatedAppPaywallRouteImport } from './routes/_authenticated/app.paywall'
@@ -110,6 +111,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppSoundsRoute = AuthenticatedAppSoundsRouteImport.update({
   id: '/sounds',
   path: '/sounds',
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/app/paywall': typeof AuthenticatedAppPaywallRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/sounds': typeof AuthenticatedAppSoundsRoute
+  '/app/': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -164,7 +171,6 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
-  '/app': typeof AuthenticatedAppRouteWithChildren
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/mood': typeof OnboardingMoodRoute
   '/onboarding/plan': typeof OnboardingPlanRoute
@@ -179,6 +185,7 @@ export interface FileRoutesByTo {
   '/app/paywall': typeof AuthenticatedAppPaywallRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/sounds': typeof AuthenticatedAppSoundsRoute
+  '/app': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -203,6 +210,7 @@ export interface FileRoutesById {
   '/_authenticated/app/paywall': typeof AuthenticatedAppPaywallRoute
   '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
   '/_authenticated/app/sounds': typeof AuthenticatedAppSoundsRoute
+  '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -227,6 +235,7 @@ export interface FileRouteTypes {
     | '/app/paywall'
     | '/app/profile'
     | '/app/sounds'
+    | '/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -234,7 +243,6 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/admin'
-    | '/app'
     | '/onboarding/goal'
     | '/onboarding/mood'
     | '/onboarding/plan'
@@ -249,6 +257,7 @@ export interface FileRouteTypes {
     | '/app/paywall'
     | '/app/profile'
     | '/app/sounds'
+    | '/app'
   id:
     | '__root__'
     | '/'
@@ -272,6 +281,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/paywall'
     | '/_authenticated/app/profile'
     | '/_authenticated/app/sounds'
+    | '/_authenticated/app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -405,6 +415,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/app/': {
+      id: '/_authenticated/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/sounds': {
       id: '/_authenticated/app/sounds'
       path: '/sounds'
@@ -449,6 +466,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppPaywallRoute: typeof AuthenticatedAppPaywallRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
   AuthenticatedAppSoundsRoute: typeof AuthenticatedAppSoundsRoute
+  AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
@@ -457,6 +475,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppPaywallRoute: AuthenticatedAppPaywallRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
   AuthenticatedAppSoundsRoute: AuthenticatedAppSoundsRoute,
+  AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =
@@ -494,3 +513,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

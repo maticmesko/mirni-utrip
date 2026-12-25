@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { hasActivePremium } from "@/lib/access";
 
 export type SubInfo = { plan_type: string; status: string; expires_at: string | null };
 
@@ -16,11 +17,5 @@ export function useAuth() {
 }
 
 export function isPremium(sub: SubInfo | null) {
-  if (!sub) return false;
-  if (sub.plan_type === "lifetime") return true;
-  if (sub.plan_type === "premium_monthly" && sub.status === "active") {
-    if (!sub.expires_at) return true;
-    return new Date(sub.expires_at) > new Date();
-  }
-  return false;
+  return hasActivePremium(sub);
 }
