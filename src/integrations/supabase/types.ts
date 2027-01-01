@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      cara_usage: {
+        Row: {
+          day: string
+          messages: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day?: string
+          messages?: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          messages?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       completed_sessions: {
         Row: {
           completed_at: string
@@ -71,47 +90,62 @@ export type Database = {
       }
       content_items: {
         Row: {
+          breath_pattern: number[] | null
           category: string
           created_at: string
+          day_parts: string[]
           description: string | null
           difficulty: string
           duration_minutes: number
           id: string
+          image_key: string | null
           is_featured: boolean
           is_premium: boolean
           media_type: string
           media_url: string | null
+          needs: number[]
+          subtitle: string | null
           thumbnail_url: string | null
           title: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          breath_pattern?: number[] | null
           category: string
           created_at?: string
+          day_parts?: string[]
           description?: string | null
           difficulty?: string
           duration_minutes?: number
           id?: string
+          image_key?: string | null
           is_featured?: boolean
           is_premium?: boolean
           media_type?: string
           media_url?: string | null
+          needs?: number[]
+          subtitle?: string | null
           thumbnail_url?: string | null
           title: string
           updated_at?: string
         }
         Update: {
+          breath_pattern?: number[] | null
           category?: string
           created_at?: string
+          day_parts?: string[]
           description?: string | null
           difficulty?: string
           duration_minutes?: number
           id?: string
+          image_key?: string | null
           is_featured?: boolean
           is_premium?: boolean
           media_type?: string
           media_url?: string | null
+          needs?: number[]
+          subtitle?: string | null
           thumbnail_url?: string | null
           title?: string
           updated_at?: string
@@ -212,25 +246,40 @@ export type Database = {
       }
       mood_checkins: {
         Row: {
+          control: number | null
           created_at: string
+          energy: number | null
           id: string
           mood: string
+          note: string | null
+          pleasantness: number | null
           recommended_content_id: string | null
+          support: number | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          control?: number | null
           created_at?: string
+          energy?: number | null
           id?: string
           mood: string
+          note?: string | null
+          pleasantness?: number | null
           recommended_content_id?: string | null
+          support?: number | null
           user_id: string
         }
         Update: {
+          control?: number | null
           created_at?: string
+          energy?: number | null
           id?: string
           mood?: string
+          note?: string | null
+          pleasantness?: number | null
           recommended_content_id?: string | null
+          support?: number | null
           user_id?: string
         }
         Relationships: [
@@ -245,10 +294,13 @@ export type Database = {
       }
       profiles: {
         Row: {
+          ai_consent_at: string | null
           avatar_url: string | null
           created_at: string
           full_name: string | null
           id: string
+          journal_consent_at: string | null
+          onboarding_answers: Json | null
           onboarding_completed: boolean
           onboarding_completed_at: string | null
           onboarding_reason: string | null
@@ -259,10 +311,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_consent_at?: string | null
           avatar_url?: string | null
           created_at?: string
           full_name?: string | null
           id?: string
+          journal_consent_at?: string | null
+          onboarding_answers?: Json | null
           onboarding_completed?: boolean
           onboarding_completed_at?: string | null
           onboarding_reason?: string | null
@@ -272,10 +327,13 @@ export type Database = {
           user_id: string
         }
         Update: {
+          ai_consent_at?: string | null
           avatar_url?: string | null
           created_at?: string
           full_name?: string | null
           id?: string
+          journal_consent_at?: string | null
+          onboarding_answers?: Json | null
           onboarding_completed?: boolean
           onboarding_completed_at?: string | null
           onboarding_reason?: string | null
@@ -405,6 +463,43 @@ export type Database = {
         }
         Relationships: []
       }
+      reviews: {
+        Row: {
+          approved: boolean
+          comment: string | null
+          consent_public: boolean
+          created_at: string
+          display_name: string | null
+          id: string
+          place: string | null
+          rating: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          comment?: string | null
+          consent_public?: boolean
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          place?: string | null
+          rating: number
+          user_id: string
+        }
+        Update: {
+          approved?: boolean
+          comment?: string | null
+          consent_public?: boolean
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          place?: string | null
+          rating?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           created_at: string
@@ -477,6 +572,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      porabi_caro: {
+        Args: { _meja: number; _user_id: string }
         Returns: boolean
       }
     }
