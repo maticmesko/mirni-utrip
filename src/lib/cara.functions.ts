@@ -4,8 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { hasActivePremium } from "@/lib/access";
 
 const NA_DAN = 60;
-// Privzeti model prehoda Lovable AI; po potrebi zamenjaj s trenutno podprtim.
-const MODEL = process.env.CARA_MODEL || "google/gemini-2.5-flash";
+// Model prehoda Lovable AI; zamenjaš ga lahko s skrivnostjo CARA_MODEL.
+const MODEL = process.env.CARA_MODEL || "openai/gpt-6.1-sol";
 
 const vhod = z.object({
   sporocila: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) })).min(1).max(20),
