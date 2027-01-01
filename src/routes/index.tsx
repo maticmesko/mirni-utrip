@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
 import { captureLead } from "@/lib/leads.functions";
 import { javnaMnenja } from "@/lib/mnenja.functions";
 import { useDihanje, V478 } from "@/carify/dihanje";
@@ -74,6 +75,11 @@ function PrvaStran() {
     document.querySelectorAll("[data-prizor]").forEach((e) => io.observe(e));
     return () => io.disconnect();
   }, []);
+
+  // Prijavljen član gre naravnost v aplikacijo.
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => data.session && navigate({ to: "/app", replace: true })).catch(() => undefined);
+  }, [navigate]);
 
   const prijavi = (e: FormEvent) => {
     e.preventDefault();
