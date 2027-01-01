@@ -1,0 +1,105 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { categoryLabel } from "@/lib/content";
+import { baza } from "../podatki";
+
+const KATEGORIJE = ["meditacije", "dihalne-vaje", "spanje", "zvoki", "joga", "raztezanje", "afirmacije"];
+type Obstojeca = { id: string; title: string; media_url: string | null };
+type Vrsta = { kljuc: string; file: File; naslov: string; kategorija: string; minute: number; premium: boolean; cilj: string; stanje: "caka" | "nalaga" | "koncano" | "napaka" };
+
+const poenostavi = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const uganiKategorijo = (s: string) => {
+  const t = poenostavi(s);
+  if (/\b(dih|dihanj|box|478|4 7 8)/.test(t)) return "dihalne-vaje";
+  if (/\b(span|spalni|zaspi|noc|vecer)/.test(t)) return "spanje";
+  if (/\b(dez|sum|morj|ocean|gozd|ogenj|kamin|klavir|zvok|ptic|veter|reka|potok)/.test(t)) return "zvoki";
+  if (/\b(afirm|hvalezn|jutr)/.test(t)) return "afirmacije";
+  if (/\b(joga|yoga)/.test(t)) return "joga";
+  if (/\b(razteg|raztez|vrat|ramen)/.test(t)) return "raztezanje";
+  return "meditacije";
+};
+const trajanje = (file: File) =>
+  new Promise<number>((ok) => {
+    const el = document.createElement(file.type.startsWith("video") ? "video" : "audio");
+    const url = URL.createObjectURL(file);
+    const konec = (n: number) => { URL.revokeObjectURL(url); ok(n); };
+    el.preload = "metadata";
+    el.onloadedmetadata = () => konec(Number.isFinite(el.duration) ? Math.max(1, Math.round(el.duration / 60)) : 5);
+    el.onerror = () => konec(5);
+    el.src = url;
+  });
+
+/** Več posnetkov naenkrat: trajanje se prebere samo, ime datoteke pa predlaga naslov, zvrst in obstoječo vsebino. */
+export function NaloziVec() {
+  const [v, setV] = useState<Vrsta[]>([]);
+  const [obst, setObst] = useState<Obstojeca[]>([]);
+  const [dela, setDela] = useState(false);
+  const [nad, setNad] = useState(false);
+  const osvezi = () => baza.from("content_items").select("id, title, media_url").order("title").then(({ data }: { data: Obstojeca[] | null }) => setObst(data ?? []));
+  useEffect(() => void osvezi(), []);
+  const nastavi = (k: string, x: Partial<Vrsta>) => setV((s) => s.map((r) => (r.kljuc === k ? { ...r, ...x } : r)));
+
+  const dodaj = async (files: FileList | null) => {
+    const dobre = [...(files ?? [])].filter((f) => /^(audio|video)\//.test(f.type) || /\.(mp3|m4a|wav|ogg|aac|mp4|mov)$/i.test(f.name));
+    const nove = await Promise.all(dobre.map(async (file): Promise<Vrsta> => {
+      const ime = file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+      const par = obst.find((o) => poenostavi(o.title) === poenostavi(ime));
+      return { kljuc: crypto.randomUUID(), file, naslov: par?.title ?? ime.charAt(0).toUpperCase() + ime.slice(1), kategorija: uganiKategorijo(ime), minute: await trajanje(file), premium: false, cilj: par?.id ?? "", stanje: "caka" };
+    }));
+    setV((s) => [...s, ...nove]);
+  };
+  const nalozi = async () => {
+    setDela(true);
+    let ok = 0;
+    for (const r of v.filter((x) => x.stanje !== "koncano")) {
+      nastavi(r.kljuc, { stanje: "nalaga" });
+      const video = r.file.type.startsWith("video") || /\.(mp4|mov)$/i.test(r.file.name);
+      const pot = `audio/${crypto.randomUUID()}.${r.file.name.split(".").pop() ?? "mp3"}`;
+      const { error: e1 } = await supabase.storage.from("content-media").upload(pot, r.file, { contentType: r.file.type || "audio/mpeg" });
+      const medij = { media_url: pot, duration_minutes: r.minute, media_type: video ? "video" : r.kategorija === "zvoki" ? "sound" : "audio" };
+      const { error: e2 } = e1 ? { error: e1 } : r.cilj
+        ? await baza.from("content_items").update(medij).eq("id", r.cilj)
+        : await baza.from("content_items").insert({ ...medij, title: r.naslov.trim() || r.file.name, category: r.kategorija, is_premium: r.premium });
+      if (e2 && !e1) await supabase.storage.from("content-media").remove([pot]);
+      if (e2) console.error(e2);
+      else ok++;
+      nastavi(r.kljuc, { stanje: e2 ? "napaka" : "koncano" });
+    }
+    setDela(false);
+    void osvezi();
+    toast(`Naloženih: ${ok}.`);
+  };
+  const polje = "h-10 rounded-lg border border-input bg-card px-3 text-sm";
+  return (
+    <div>
+      <label
+        onDragOver={(e) => { e.preventDefault(); setNad(true); }} onDragLeave={() => setNad(false)}
+        onDrop={(e) => { e.preventDefault(); setNad(false); void dodaj(e.dataTransfer.files); }}
+        className={`grid min-h-44 cursor-pointer place-items-center rounded-2xl border border-dashed p-6 text-center ${nad ? "border-primary bg-accent" : "border-input bg-card"}`}
+      >
+        <span><b className="block text-lg font-medium">Spusti posnetke sem ali jih izberi.</b><span className="text-sm text-muted-foreground">Lahko jih je več naenkrat. Trajanje preberemo sami, naslov in zvrst pa predlagamo iz imena datoteke.</span></span>
+        <input type="file" multiple accept="audio/*,video/*" className="sr-only" onChange={(e) => { void dodaj(e.target.files); e.target.value = ""; }} />
+      </label>
+      <div className="mt-4 space-y-3">
+        {v.map((r) => (
+          <div key={r.kljuc} className="grid gap-2 rounded-2xl bg-card p-4 sm:grid-cols-2">
+            <p className="truncate text-sm text-muted-foreground sm:col-span-2">{r.file.name}, {r.minute} min, {{ caka: "čaka", nalaga: "nalagam …", koncano: "naloženo", napaka: "ni uspelo, poskusi znova" }[r.stanje]}</p>
+            <select aria-label="Kam sodi" className={`${polje} sm:col-span-2`} value={r.cilj} onChange={(e) => nastavi(r.kljuc, { cilj: e.target.value })}>
+              <option value="">Nova vsebina</option>
+              {obst.map((o) => <option key={o.id} value={o.id}>{o.title}{o.media_url ? " (zamenja obstoječi posnetek)" : ""}</option>)}
+            </select>
+            {!r.cilj && <>
+              <input aria-label="Naslov" className={polje} value={r.naslov} onChange={(e) => nastavi(r.kljuc, { naslov: e.target.value })} />
+              <select aria-label="Zvrst" className={polje} value={r.kategorija} onChange={(e) => nastavi(r.kljuc, { kategorija: e.target.value })}>{KATEGORIJE.map((k) => <option key={k} value={k}>{categoryLabel(k)}</option>)}</select>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={r.premium} onChange={(e) => nastavi(r.kljuc, { premium: e.target.checked })} /> Samo za Premium</label>
+            </>}
+            {r.stanje !== "koncano" && <button type="button" className="justify-self-start text-sm underline" onClick={() => setV((s) => s.filter((x) => x.kljuc !== r.kljuc))}>Odstrani s seznama</button>}
+          </div>
+        ))}
+      </div>
+      {v.some((r) => r.stanje !== "koncano") && <Button className="mt-4 rounded-full" disabled={dela} onClick={() => void nalozi()}>{dela ? "Nalagam …" : "Naloži vse"}</Button>}
+    </div>
+  );
+}

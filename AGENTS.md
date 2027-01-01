@@ -1,6 +1,9 @@
 # Project rules
 
-- `/app` is a layout route (`_authenticated/app.tsx`, renders `<Outlet />`); the home screen lives in `app.index.tsx`. Why: sub-pages must render their own content.
+- `/app` is a layout route: `src/carify/Aplikacija.tsx` holds the shared state, draws the background and navigation and renders `<Outlet />`; `app.index.tsx` and `app.$.tsx` render the current screen through `Podstran`. Why: sub-pages must render their own content, while sound, scenery and the Cara chat survive page changes.
+- Screens live in `src/carify/pogledi` and only draw what they get through `v`; logic and data stay in `Aplikacija.tsx`, `podatki.ts` and `dihanje.ts`. Why: the approved design can change without touching the logic.
+- Never add invented reviews, ratings, user counts or content counts. Reviews come only from the `reviews` table, with consent and admin approval. Why: false reviews are illegal and mislead people.
+- Copy is warm, plain, gender-neutral Slovenian; sentences and headings end with a period, buttons and labels do not.
 - Audio plays through the single global player in `src/components/player` (one `<audio>` in the `/app` layout); pages call `usePlayer().open(item)` and never create their own audio element. Why: playback must survive page changes.
 - Files in the private `content-media` bucket reach the browser only as signed URLs from `src/lib/media.functions.ts`, which checks the caller's access on the server first. Why: the service role key and premium files must never be exposed.
 - Access rules live in `src/lib/access.ts` and category normalisation in `src/lib/content.ts`, shared by browser and server and covered by `src/test` (run `bunx vitest run`). Why: one source of truth for gating.

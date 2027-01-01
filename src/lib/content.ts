@@ -14,7 +14,7 @@ export type ContentItem = {
 };
 
 export const CONTENT_COLUMNS =
-  "id, title, description, category, duration_minutes, is_premium, is_featured, media_type, media_url, thumbnail_url";
+  "id, title, description, category, duration_minutes, is_premium, is_featured, media_type, media_url, thumbnail_url, subtitle, needs, day_parts, image_key, breath_pattern";
 
 export type CategorySlug =
   | "meditacije"

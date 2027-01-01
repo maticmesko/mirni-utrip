@@ -7,14 +7,9 @@ export function useContentItems() {
   return useQuery({
     queryKey: ["content-items"],
     queryFn: async (): Promise<ContentItem[]> => {
-      const { data, error } = await supabase
-        .from("content_items")
-        .select(CONTENT_COLUMNS)
-        .order("created_at", { ascending: false })
-        .order("id")
-        .limit(1000);
+      const { data, error } = await supabase.from("content_items").select(CONTENT_COLUMNS).order("created_at", { ascending: false }).order("id").limit(1000);
       if (error) throw error;
-      return (data ?? []) as ContentItem[];
+      return (data ?? []) as unknown as ContentItem[];
     },
     staleTime: 60_000,
   });

@@ -9,32 +9,32 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ZasebnostRouteImport } from './routes/zasebnost'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as PogojiRouteImport } from './routes/pogoji'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
-import { Route as OnboardingWelcomeRouteImport } from './routes/onboarding/welcome'
-import { Route as OnboardingTimeRouteImport } from './routes/onboarding/time'
-import { Route as OnboardingSignupRouteImport } from './routes/onboarding/signup'
-import { Route as OnboardingReasonRouteImport } from './routes/onboarding/reason'
-import { Route as OnboardingPreparingRouteImport } from './routes/onboarding/preparing'
-import { Route as OnboardingPlanRouteImport } from './routes/onboarding/plan'
-import { Route as OnboardingMoodRouteImport } from './routes/onboarding/mood'
-import { Route as OnboardingGoalRouteImport } from './routes/onboarding/goal'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
-import { Route as AuthenticatedAppSoundsRouteImport } from './routes/_authenticated/app.sounds'
-import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
-import { Route as AuthenticatedAppPaywallRouteImport } from './routes/_authenticated/app.paywall'
-import { Route as AuthenticatedAppLibraryRouteImport } from './routes/_authenticated/app.library'
-import { Route as AuthenticatedAppJournalRouteImport } from './routes/_authenticated/app.journal'
+import { Route as AuthenticatedAppSplatRouteImport } from './routes/_authenticated/app.$'
 
+const ZasebnostRoute = ZasebnostRouteImport.update({
+  id: '/zasebnost',
+  path: '/zasebnost',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PogojiRoute = PogojiRouteImport.update({
+  id: '/pogoji',
+  path: '/pogoji',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -61,46 +61,6 @@ const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
   path: '/onboarding/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OnboardingWelcomeRoute = OnboardingWelcomeRouteImport.update({
-  id: '/onboarding/welcome',
-  path: '/onboarding/welcome',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingTimeRoute = OnboardingTimeRouteImport.update({
-  id: '/onboarding/time',
-  path: '/onboarding/time',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingSignupRoute = OnboardingSignupRouteImport.update({
-  id: '/onboarding/signup',
-  path: '/onboarding/signup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingReasonRoute = OnboardingReasonRouteImport.update({
-  id: '/onboarding/reason',
-  path: '/onboarding/reason',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingPreparingRoute = OnboardingPreparingRouteImport.update({
-  id: '/onboarding/preparing',
-  path: '/onboarding/preparing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingPlanRoute = OnboardingPlanRouteImport.update({
-  id: '/onboarding/plan',
-  path: '/onboarding/plan',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingMoodRoute = OnboardingMoodRouteImport.update({
-  id: '/onboarding/mood',
-  path: '/onboarding/mood',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingGoalRoute = OnboardingGoalRouteImport.update({
-  id: '/onboarding/goal',
-  path: '/onboarding/goal',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   id: '/app',
   path: '/app',
@@ -116,29 +76,9 @@ const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AuthenticatedAppSoundsRoute = AuthenticatedAppSoundsRouteImport.update({
-  id: '/sounds',
-  path: '/sounds',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppPaywallRoute = AuthenticatedAppPaywallRouteImport.update({
-  id: '/paywall',
-  path: '/paywall',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppLibraryRoute = AuthenticatedAppLibraryRouteImport.update({
-  id: '/library',
-  path: '/library',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppJournalRoute = AuthenticatedAppJournalRouteImport.update({
-  id: '/journal',
-  path: '/journal',
+const AuthenticatedAppSplatRoute = AuthenticatedAppSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 
@@ -146,45 +86,25 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/pogoji': typeof PogojiRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/zasebnost': typeof ZasebnostRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
-  '/onboarding/goal': typeof OnboardingGoalRoute
-  '/onboarding/mood': typeof OnboardingMoodRoute
-  '/onboarding/plan': typeof OnboardingPlanRoute
-  '/onboarding/preparing': typeof OnboardingPreparingRoute
-  '/onboarding/reason': typeof OnboardingReasonRoute
-  '/onboarding/signup': typeof OnboardingSignupRoute
-  '/onboarding/time': typeof OnboardingTimeRoute
-  '/onboarding/welcome': typeof OnboardingWelcomeRoute
   '/onboarding/': typeof OnboardingIndexRoute
-  '/app/journal': typeof AuthenticatedAppJournalRoute
-  '/app/library': typeof AuthenticatedAppLibraryRoute
-  '/app/paywall': typeof AuthenticatedAppPaywallRoute
-  '/app/profile': typeof AuthenticatedAppProfileRoute
-  '/app/sounds': typeof AuthenticatedAppSoundsRoute
+  '/app/$': typeof AuthenticatedAppSplatRoute
   '/app/': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/pogoji': typeof PogojiRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/zasebnost': typeof ZasebnostRoute
   '/admin': typeof AuthenticatedAdminRoute
-  '/onboarding/goal': typeof OnboardingGoalRoute
-  '/onboarding/mood': typeof OnboardingMoodRoute
-  '/onboarding/plan': typeof OnboardingPlanRoute
-  '/onboarding/preparing': typeof OnboardingPreparingRoute
-  '/onboarding/reason': typeof OnboardingReasonRoute
-  '/onboarding/signup': typeof OnboardingSignupRoute
-  '/onboarding/time': typeof OnboardingTimeRoute
-  '/onboarding/welcome': typeof OnboardingWelcomeRoute
   '/onboarding': typeof OnboardingIndexRoute
-  '/app/journal': typeof AuthenticatedAppJournalRoute
-  '/app/library': typeof AuthenticatedAppLibraryRoute
-  '/app/paywall': typeof AuthenticatedAppPaywallRoute
-  '/app/profile': typeof AuthenticatedAppProfileRoute
-  '/app/sounds': typeof AuthenticatedAppSoundsRoute
+  '/app/$': typeof AuthenticatedAppSplatRoute
   '/app': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRoutesById {
@@ -193,23 +113,13 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/pogoji': typeof PogojiRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/zasebnost': typeof ZasebnostRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
-  '/onboarding/goal': typeof OnboardingGoalRoute
-  '/onboarding/mood': typeof OnboardingMoodRoute
-  '/onboarding/plan': typeof OnboardingPlanRoute
-  '/onboarding/preparing': typeof OnboardingPreparingRoute
-  '/onboarding/reason': typeof OnboardingReasonRoute
-  '/onboarding/signup': typeof OnboardingSignupRoute
-  '/onboarding/time': typeof OnboardingTimeRoute
-  '/onboarding/welcome': typeof OnboardingWelcomeRoute
   '/onboarding/': typeof OnboardingIndexRoute
-  '/_authenticated/app/journal': typeof AuthenticatedAppJournalRoute
-  '/_authenticated/app/library': typeof AuthenticatedAppLibraryRoute
-  '/_authenticated/app/paywall': typeof AuthenticatedAppPaywallRoute
-  '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
-  '/_authenticated/app/sounds': typeof AuthenticatedAppSoundsRoute
+  '/_authenticated/app/$': typeof AuthenticatedAppSplatRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRouteTypes {
@@ -218,45 +128,25 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/forgot-password'
+    | '/pogoji'
     | '/reset-password'
+    | '/zasebnost'
     | '/admin'
     | '/app'
-    | '/onboarding/goal'
-    | '/onboarding/mood'
-    | '/onboarding/plan'
-    | '/onboarding/preparing'
-    | '/onboarding/reason'
-    | '/onboarding/signup'
-    | '/onboarding/time'
-    | '/onboarding/welcome'
     | '/onboarding/'
-    | '/app/journal'
-    | '/app/library'
-    | '/app/paywall'
-    | '/app/profile'
-    | '/app/sounds'
+    | '/app/$'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/forgot-password'
+    | '/pogoji'
     | '/reset-password'
+    | '/zasebnost'
     | '/admin'
-    | '/onboarding/goal'
-    | '/onboarding/mood'
-    | '/onboarding/plan'
-    | '/onboarding/preparing'
-    | '/onboarding/reason'
-    | '/onboarding/signup'
-    | '/onboarding/time'
-    | '/onboarding/welcome'
     | '/onboarding'
-    | '/app/journal'
-    | '/app/library'
-    | '/app/paywall'
-    | '/app/profile'
-    | '/app/sounds'
+    | '/app/$'
     | '/app'
   id:
     | '__root__'
@@ -264,23 +154,13 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/forgot-password'
+    | '/pogoji'
     | '/reset-password'
+    | '/zasebnost'
     | '/_authenticated/admin'
     | '/_authenticated/app'
-    | '/onboarding/goal'
-    | '/onboarding/mood'
-    | '/onboarding/plan'
-    | '/onboarding/preparing'
-    | '/onboarding/reason'
-    | '/onboarding/signup'
-    | '/onboarding/time'
-    | '/onboarding/welcome'
     | '/onboarding/'
-    | '/_authenticated/app/journal'
-    | '/_authenticated/app/library'
-    | '/_authenticated/app/paywall'
-    | '/_authenticated/app/profile'
-    | '/_authenticated/app/sounds'
+    | '/_authenticated/app/$'
     | '/_authenticated/app/'
   fileRoutesById: FileRoutesById
 }
@@ -289,25 +169,33 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  PogojiRoute: typeof PogojiRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  OnboardingGoalRoute: typeof OnboardingGoalRoute
-  OnboardingMoodRoute: typeof OnboardingMoodRoute
-  OnboardingPlanRoute: typeof OnboardingPlanRoute
-  OnboardingPreparingRoute: typeof OnboardingPreparingRoute
-  OnboardingReasonRoute: typeof OnboardingReasonRoute
-  OnboardingSignupRoute: typeof OnboardingSignupRoute
-  OnboardingTimeRoute: typeof OnboardingTimeRoute
-  OnboardingWelcomeRoute: typeof OnboardingWelcomeRoute
+  ZasebnostRoute: typeof ZasebnostRoute
   OnboardingIndexRoute: typeof OnboardingIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/zasebnost': {
+      id: '/zasebnost'
+      path: '/zasebnost'
+      fullPath: '/zasebnost'
+      preLoaderRoute: typeof ZasebnostRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pogoji': {
+      id: '/pogoji'
+      path: '/pogoji'
+      fullPath: '/pogoji'
+      preLoaderRoute: typeof PogojiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -345,62 +233,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/onboarding/welcome': {
-      id: '/onboarding/welcome'
-      path: '/onboarding/welcome'
-      fullPath: '/onboarding/welcome'
-      preLoaderRoute: typeof OnboardingWelcomeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding/time': {
-      id: '/onboarding/time'
-      path: '/onboarding/time'
-      fullPath: '/onboarding/time'
-      preLoaderRoute: typeof OnboardingTimeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding/signup': {
-      id: '/onboarding/signup'
-      path: '/onboarding/signup'
-      fullPath: '/onboarding/signup'
-      preLoaderRoute: typeof OnboardingSignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding/reason': {
-      id: '/onboarding/reason'
-      path: '/onboarding/reason'
-      fullPath: '/onboarding/reason'
-      preLoaderRoute: typeof OnboardingReasonRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding/preparing': {
-      id: '/onboarding/preparing'
-      path: '/onboarding/preparing'
-      fullPath: '/onboarding/preparing'
-      preLoaderRoute: typeof OnboardingPreparingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding/plan': {
-      id: '/onboarding/plan'
-      path: '/onboarding/plan'
-      fullPath: '/onboarding/plan'
-      preLoaderRoute: typeof OnboardingPlanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding/mood': {
-      id: '/onboarding/mood'
-      path: '/onboarding/mood'
-      fullPath: '/onboarding/mood'
-      preLoaderRoute: typeof OnboardingMoodRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding/goal': {
-      id: '/onboarding/goal'
-      path: '/onboarding/goal'
-      fullPath: '/onboarding/goal'
-      preLoaderRoute: typeof OnboardingGoalRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authenticated/app': {
       id: '/_authenticated/app'
       path: '/app'
@@ -422,59 +254,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
-    '/_authenticated/app/sounds': {
-      id: '/_authenticated/app/sounds'
-      path: '/sounds'
-      fullPath: '/app/sounds'
-      preLoaderRoute: typeof AuthenticatedAppSoundsRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/profile': {
-      id: '/_authenticated/app/profile'
-      path: '/profile'
-      fullPath: '/app/profile'
-      preLoaderRoute: typeof AuthenticatedAppProfileRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/paywall': {
-      id: '/_authenticated/app/paywall'
-      path: '/paywall'
-      fullPath: '/app/paywall'
-      preLoaderRoute: typeof AuthenticatedAppPaywallRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/library': {
-      id: '/_authenticated/app/library'
-      path: '/library'
-      fullPath: '/app/library'
-      preLoaderRoute: typeof AuthenticatedAppLibraryRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/journal': {
-      id: '/_authenticated/app/journal'
-      path: '/journal'
-      fullPath: '/app/journal'
-      preLoaderRoute: typeof AuthenticatedAppJournalRouteImport
+    '/_authenticated/app/$': {
+      id: '/_authenticated/app/$'
+      path: '/$'
+      fullPath: '/app/$'
+      preLoaderRoute: typeof AuthenticatedAppSplatRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
   }
 }
 
 interface AuthenticatedAppRouteChildren {
-  AuthenticatedAppJournalRoute: typeof AuthenticatedAppJournalRoute
-  AuthenticatedAppLibraryRoute: typeof AuthenticatedAppLibraryRoute
-  AuthenticatedAppPaywallRoute: typeof AuthenticatedAppPaywallRoute
-  AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
-  AuthenticatedAppSoundsRoute: typeof AuthenticatedAppSoundsRoute
+  AuthenticatedAppSplatRoute: typeof AuthenticatedAppSplatRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
-  AuthenticatedAppJournalRoute: AuthenticatedAppJournalRoute,
-  AuthenticatedAppLibraryRoute: AuthenticatedAppLibraryRoute,
-  AuthenticatedAppPaywallRoute: AuthenticatedAppPaywallRoute,
-  AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
-  AuthenticatedAppSoundsRoute: AuthenticatedAppSoundsRoute,
+  AuthenticatedAppSplatRoute: AuthenticatedAppSplatRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
 }
 
@@ -499,15 +295,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  PogojiRoute: PogojiRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  OnboardingGoalRoute: OnboardingGoalRoute,
-  OnboardingMoodRoute: OnboardingMoodRoute,
-  OnboardingPlanRoute: OnboardingPlanRoute,
-  OnboardingPreparingRoute: OnboardingPreparingRoute,
-  OnboardingReasonRoute: OnboardingReasonRoute,
-  OnboardingSignupRoute: OnboardingSignupRoute,
-  OnboardingTimeRoute: OnboardingTimeRoute,
-  OnboardingWelcomeRoute: OnboardingWelcomeRoute,
+  ZasebnostRoute: ZasebnostRoute,
   OnboardingIndexRoute: OnboardingIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -185,7 +185,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setTrack(null);
         setStatus("idle");
         setExpanded(false);
-        if (res.reason === "premium") void navigate({ to: "/app/paywall" });
+        if (res.reason === "premium") void navigate({ to: "/app/$", params: { _splat: "paywall" } });
         else toast.info(UNAVAILABLE);
         return;
       }
@@ -214,7 +214,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const open = useCallback(
     (item: ContentItem) => {
       if (!canAccess(item)) {
-        void navigate({ to: "/app/paywall" });
+        void navigate({ to: "/app/$", params: { _splat: "paywall" } });
         return;
       }
       if (!hasRecording(item)) {
@@ -234,7 +234,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             res = { ok: false as const, reason: "error" as const };
           }
           if (res.ok) setVideo({ item, url: res.url });
-          else if (res.reason === "premium") void navigate({ to: "/app/paywall" });
+          else if (res.reason === "premium") void navigate({ to: "/app/$", params: { _splat: "paywall" } });
           else if (res.reason === "error") toast.error("Posnetka ni bilo mogoče naložiti. Poskusi znova.");
           else toast.info(UNAVAILABLE);
         })();
@@ -462,7 +462,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator) || !track) return;
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title,
-      artist: "CARIFY",
+      artist: "Carify",
       album: categoryLabel(track.category),
       ...(artwork ? { artwork: [{ src: artwork, sizes: "512x512" }] } : {}),
     });

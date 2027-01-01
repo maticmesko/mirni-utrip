@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { NaloziVec } from "@/carify/admin/NaloziVec";
+import { MnenjaAdmin } from "@/carify/admin/MnenjaAdmin";
 import {
   Select,
   SelectContent,
@@ -72,41 +74,41 @@ type Program = {
   thumbnail_url: string | null;
 };
 
-const CATEGORIES = ["Meditacija", "Dihanje", "Spanje", "Zvoki", "Program"];
+const CATEGORIES = ["Meditacija", "Dihanje", "Spanje", "Zvoki", "Joga", "Raztezanje", "Afirmacije", "Program"];
 const DIFFICULTIES = ["Začetnik", "Srednji", "Napredni"];
 
 function AdminPage() {
-  const [tab, setTab] = useState<"content" | "programs">("content");
+  const [tab, setTab] = useState<"content" | "upload" | "reviews" | "programs">("content");
   return (
-    <div className="mx-auto max-w-4xl px-5 pt-6 pb-10">
+    <div className="min-h-screen bg-background"><div className="mx-auto max-w-4xl px-5 pt-6 pb-10">
       <div className="flex items-center gap-3">
-        <Link to="/app" className="grid h-9 w-9 place-items-center rounded-full bg-card">
+        <Link to="/app" aria-label="Nazaj v aplikacijo" className="grid h-9 w-9 place-items-center rounded-full bg-card">
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </Link>
         <div>
-          <h1 className="font-display text-3xl font-bold">Admin</h1>
+          <h1 className="font-display text-3xl">Urejanje vsebin</h1>
           <p className="text-sm text-muted-foreground">Upravljaj vsebine in programe.</p>
         </div>
       </div>
 
-      <div className="mt-6 inline-flex rounded-full bg-card p-1 shadow-sm">
-        {(["content", "programs"] as const).map((t) => (
+      <div className="mt-6 flex max-w-full overflow-x-auto rounded-full bg-card p-1 shadow-sm">
+        {(["content", "upload", "reviews", "programs"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+            className={`whitespace-nowrap rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
               tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground"
             }`}
           >
-            {t === "content" ? "Vsebine" : "Programi"}
+            {{ content: "Vsebine", upload: "Naloži posnetke", reviews: "Mnenja", programs: "Programi" }[t]}
           </button>
         ))}
       </div>
 
       <div className="mt-6">
-        {tab === "content" ? <ContentAdmin /> : <ProgramsAdmin />}
+        {tab === "content" ? <ContentAdmin /> : tab === "upload" ? <NaloziVec /> : tab === "reviews" ? <MnenjaAdmin /> : <ProgramsAdmin />}
       </div>
-    </div>
+    </div></div>
   );
 }
 
@@ -429,6 +431,9 @@ function ContentForm({
                 <SelectContent>
                   <SelectItem value="audio">Audio</SelectItem>
                   <SelectItem value="video">Video</SelectItem>
+                  <SelectItem value="sound">Zvok narave</SelectItem>
+                  <SelectItem value="breathing">Dihalna vaja</SelectItem>
+                  <SelectItem value="text">Zapis</SelectItem>
                 </SelectContent>
               </Select>
             </div>

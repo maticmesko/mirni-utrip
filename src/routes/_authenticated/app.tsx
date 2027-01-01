@@ -1,26 +1,15 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { PlayerProvider, usePlayer } from "@/components/player/PlayerProvider";
-import { FullPlayer, MiniPlayer, VideoView } from "@/components/player/PlayerUI";
+import { createFileRoute } from "@tanstack/react-router";
+import { PlayerProvider } from "@/components/player/PlayerProvider";
+import { VideoView } from "@/components/player/PlayerUI";
+import { Aplikacija } from "@/carify/Aplikacija";
 
-// Layout za /app: predvajalnik živi tukaj, zato se zvok ob menjavi podstrani ne prekine.
+// Postavitev za /app: Aplikacija izriše ozadje, navigacijo in <Outlet />, zvok pa se ob menjavi podstrani ne prekine.
 export const Route = createFileRoute("/_authenticated/app")({
-  component: AppLayout,
-});
-
-function AppLayout() {
-  return (
+  head: () => ({ meta: [{ title: "Carify" }] }),
+  component: () => (
     <PlayerProvider>
-      <Outlet />
-      <MiniPlayerSpacer />
-      <MiniPlayer />
-      <FullPlayer />
+      <Aplikacija />
       <VideoView />
     </PlayerProvider>
-  );
-}
-
-/** Prostor, da mini predvajalnik ne prekrije dna vsebine. */
-function MiniPlayerSpacer() {
-  const { track } = usePlayer();
-  return track ? <div className="h-20" aria-hidden="true" /> : null;
-}
+  ),
+});
