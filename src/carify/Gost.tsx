@@ -24,7 +24,9 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
     : razvrsti(ustrezne.length ? ustrezne : vsebine, za, "dan", { ...PRAZNI, n: za, dl: 2 }, (i) => !i.is_premium);
   const zapri = () => onIzbira({ za });
   // Izbrani cilj naj bo viden tudi, ko je v vrsti daleč desno.
-  useEffect(() => document.querySelector(".cf-zetoni [aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest" }), [za, izbrana]);
+  useEffect(() => {
+    document.querySelector(".cf-zetoni [aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [za, izbrana]);
   return (
     <Ogrodje prizor={izbrana ? "gora" : "gozd"} lega={[38, 0.7, 1, izbrana ? 0.1 : 0.42]}>
       <main className="vst cf-zaslon" key={izbrana?.id ?? "seznam"}>

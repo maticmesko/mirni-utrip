@@ -1,34 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PAKETA } from "@/lib/paketi";
-
-const POVEZAVE = [["/knjiznica", "Knjižnica"], ["#dihanje", "Dihanje"], ["#paketi", "Paketi"], ["#pomoc", "Vprašanja"], ["/auth", "Prijava"]] as const;
-
-/** Meni na telefonu. Na širših zaslonih so povezave v glavi. */
-export function Meni() {
-  const [odprt, setOdprt] = useState(false);
-  useEffect(() => {
-    if (!odprt) return;
-    const f = (e: KeyboardEvent) => e.key === "Escape" && setOdprt(false);
-    window.addEventListener("keydown", f);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", f);
-      document.body.style.overflow = "";
-    };
-  }, [odprt]);
-  return (
-    <div className="cf-meni">
-      <button type="button" aria-expanded={odprt} aria-controls="meni" onClick={() => setOdprt(!odprt)}>{odprt ? "Zapri" : "Meni"}</button>
-      {odprt && (
-        <nav id="meni" aria-label="Meni" className="vst">
-          <button type="button" autoFocus onClick={() => setOdprt(false)}>Zapri</button>
-          {POVEZAVE.map(([href, t]) => <a key={href} href={href} onClick={() => setOdprt(false)}>{t}</a>)}
-          <a href="/onboarding" className="cf-glavni">Ustvari brezplačen račun</a>
-        </nav>
-      )}
-    </div>
-  );
-}
 
 const PRIMERJAVA: [string, string | boolean, string | boolean][] = [
   ["Meditacije in zvoki", "Izbrani", "Vsi"],

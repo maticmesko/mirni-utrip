@@ -13,6 +13,8 @@ import { PaketiStran } from "@/carify/Prodaja";
 import { jeOdprta, jeZapis, normalizeCategory } from "@/lib/content";
 import * as P from "@/carify/pogledi/Pristajalna";
 
+/** Telefoni in tablice; isti pogoj je v styles.css. */
+const DOTIK = "(max-width: 1024px), (hover: none) and (pointer: coarse)";
 const NASLOV = "Carify – Pet minut zase. Vsak dan.";
 const OPIS = "Vodene meditacije v slovenščini, sproščujoči zvoki in dihalne vaje. Začni brezplačno in brez kartice.";
 export const Route = createFileRoute("/")({
@@ -58,6 +60,21 @@ function PrvaStran() {
     const io = new IntersectionObserver((l) => l.forEach((e) => e.target.toggleAttribute("data-miruje", !e.isIntersecting)), { rootMargin: "80px" });
     document.querySelectorAll("[data-prizor]").forEach((e) => io.observe(e));
     return () => io.disconnect();
+  }, []);
+
+  // Telefon in tablica: deli strani se mirno pokažejo, ko pridejo na vrsto. Brez skripte ali pri omejenem gibanju so vidni takoj.
+  useEffect(() => {
+    if (!window.matchMedia(DOTIK).matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const deli = [...document.querySelectorAll<HTMLElement>(".cf-stran section:not(.he) h2, .cf-stran h2 + p, .cf-potrebe, .plk, .tlf, .cf-paketa > div, .cf-primerjava, #pomoc h2 + div, .fo")]
+      .filter((e) => !e.closest("#dihanje") && e.getBoundingClientRect().top > window.innerHeight);
+    const io = new IntersectionObserver((l) => l.forEach((e) => {
+      if (!e.isIntersecting) return;
+      // Telefoni so v vrsti, ki se pomika vstran, zato se pokažejo skupaj.
+      (e.target.classList.contains("tlf") ? e.target.parentElement!.querySelectorAll(".tlf") : [e.target]).forEach((x) => x.classList.add("od-v"));
+      io.unobserve(e.target);
+    }), { rootMargin: "0px 0px -7% 0px" });
+    deli.forEach((e) => { e.classList.add("od"); io.observe(e); });
+    return () => { io.disconnect(); deli.forEach((e) => e.classList.remove("od", "od-v")); };
   }, []);
 
   // Prijavljen član gre naravnost v aplikacijo.
