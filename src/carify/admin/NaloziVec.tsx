@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { categoryLabel, GLASOVI } from "@/lib/content";
 import { baza } from "../podatki";
+import { pripraviKatalog } from "./pripraviKatalog";
 import { jeVideo, KATEGORIJE, mapaZa, preberiKodo, vrstaPosnetka, type Koda } from "./skupno";
 
 type Vaja = { id: string; code: string; title: string; media_url: string | null };
@@ -51,7 +52,11 @@ export function NaloziVec() {
     if (!cilj) return null;
     return { koda, opis: koda.vrsta === "izvedba" ? `${cilj.title}, ${GLASOVI.find(([g]) => g === koda.glas)![1]}, ${koda.dolzina}` : cilj.title };
   };
-  useEffect(() => void osvezi(), []);
+  const [pripravljen, setPripravljen] = useState(false);
+  useEffect(() => {
+    void pripraviKatalog().catch((e) => { console.error(e); toast.error("Seznama imen ni bilo mogoče pripraviti. Osveži stran."); }).then(osvezi).then(() => setPripravljen(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const nastavi = (k: string, x: Partial<Vrsta>) => setV((s) => s.map((r) => (r.kljuc === k ? { ...r, ...x } : r)));
 
   const dodaj = async (files: FileList | null) => {
@@ -110,11 +115,11 @@ export function NaloziVec() {
     <div>
       <label
         onDragOver={(e) => { e.preventDefault(); setNad(true); }} onDragLeave={() => setNad(false)}
-        onDrop={(e) => { e.preventDefault(); setNad(false); void dodaj(e.dataTransfer.files); }}
+        onDrop={(e) => { e.preventDefault(); setNad(false); if (!pripravljen) return void toast("Trenutek, pripravljam seznam."); void dodaj(e.dataTransfer.files); }}
         className={`grid min-h-44 cursor-pointer place-items-center rounded-2xl border border-dashed p-6 text-center ${nad ? "border-primary bg-accent" : "border-input bg-card"}`}
       >
         <span><b className="block text-lg font-medium">Spusti posnetke sem ali jih izberi.</b><span className="text-sm text-muted-foreground">Lahko jih je več naenkrat. Trajanje preberemo sami, naslov in zvrst pa predlagamo iz imena datoteke. Datoteke iz pripravljenega paketa se razvrstijo same.</span></span>
-        <input type="file" multiple accept="audio/*,video/*" className="sr-only" onChange={(e) => { void dodaj(e.target.files); e.target.value = ""; }} />
+        <input type="file" multiple disabled={!pripravljen} accept="audio/*,video/*" className="sr-only" onChange={(e) => { void dodaj(e.target.files); e.target.value = ""; }} />
       </label>
       <div className="mt-4 space-y-3">
         {v.map((r) => (
