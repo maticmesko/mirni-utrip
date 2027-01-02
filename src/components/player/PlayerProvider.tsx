@@ -14,7 +14,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getMediaUrl, getThumbnailUrls } from "@/lib/media.functions";
-import { canAccessContent, type SubscriptionInfo } from "@/lib/access";
+import { canAccessContent } from "@/lib/access";
+import { useAccess } from "./use-access";
 import { categoryLabel, hasRecording, isSound, isVideo, type ContentItem } from "@/lib/content";
 
 export type SleepMode = number | "end" | null;
@@ -94,24 +95,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [sleepRemaining, setSleepRemaining] = useState<number | null>(null);
 
   // --- dostop (naročnina + vloga) ---
-  const access = useQuery({
-    queryKey: ["app-access"],
-    queryFn: async () => {
-      const { data: s } = await supabase.auth.getSession();
-      const userId = s.session?.user.id;
-      if (!userId) return { sub: null as SubscriptionInfo | null, isAdmin: false };
-      const [{ data: sub }, { data: isAdmin }] = await Promise.all([
-        supabase
-          .from("subscriptions")
-          .select("plan_type, status, expires_at")
-          .eq("user_id", userId)
-          .maybeSingle(),
-        supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
-      ]);
-      return { sub: (sub ?? null) as SubscriptionInfo | null, isAdmin: isAdmin === true };
-    },
-    staleTime: 60_000,
-  });
+  const access = useAccess();
   const accessData = access.data;
   const canAccess = useCallback(
     (item: ContentItem) => canAccessContent(item, accessData?.sub, accessData?.isAdmin ?? false),

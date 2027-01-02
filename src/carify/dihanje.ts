@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useMedij } from "./Ogrodje";
 
 /** Vzorec: vdih, zadrževanje, izdih, premor (v sekundah). */
 export type Vzorec = [number, number, number, number];
@@ -70,7 +71,7 @@ export function useDihanje({ vzorec, krogi, naslov, opis, mirno, onKonec }: Nast
     };
   }, [on, krog, krogi]);
 
-  const miren = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const miren = useMedij("(prefers-reduced-motion: reduce)");
   const c = b % krog;
   const meje = [vzorec[0], vzorec[0] + vzorec[1], vzorec[0] + vzorec[1] + vzorec[2], krog];
   const faza = meje.findIndex((x) => c < x);

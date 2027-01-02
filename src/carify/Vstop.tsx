@@ -42,13 +42,13 @@ export function Registracija({ onNazaj }: { onNazaj?: () => void }) {
     if (data.session) return void navigate({ to: "/app", replace: true });
     setPoslano(email);
   };
-  if (poslano) return <Okvir naslov="Preveri e-pošto." opis={`Na ${poslano} smo poslali povezavo za potrditev računa. Poglej tudi med neželeno pošto.`}><Link to="/auth" className="cf-gumb">Na prijavo</Link></Okvir>;
+  if (poslano) return <Okvir naslov="Preveri e-pošto." opis={`Na ${poslano} smo poslali povezavo za potrditev računa. Poglej tudi med neželeno pošto.`}><Link to="/auth" className="cf-gumb">Nazaj na prijavo</Link></Okvir>;
   return (
     <Okvir naslov="Ustvari svoj račun." opis="Brezplačno in brez plačilne kartice.">
       <form onSubmit={poslji}>
         <Polje oznaka="Ime" name="ime" required maxLength={60} autoComplete="given-name" />
         <Polje oznaka="E-naslov" name="email" type="email" required autoComplete="email" defaultValue={preberi().email ?? ""} />
-        <Polje oznaka="Geslo, vsaj 8 znakov" name="geslo" type="password" required minLength={8} autoComplete="new-password" />
+        <Polje oznaka="Geslo (najmanj 8 znakov)" name="geslo" type="password" required minLength={8} autoComplete="new-password" />
         <p className="cf-drobno">Z registracijo sprejmeš <a href="/pogoji" target="_blank" rel="noreferrer">pogoje uporabe</a>. Kako ravnamo s podatki, piše v <a href="/zasebnost" target="_blank" rel="noreferrer">politiki zasebnosti</a>.</p>
         <button type="submit" className="cf-gumb" disabled={dela}>{dela ? "Trenutek …" : "Ustvari račun"}</button>
       </form>
@@ -64,6 +64,10 @@ export function Anketa() {
   const [o, setO] = useState<Odgovori>(() => preberi().odgovori ?? PRAZNI);
   const [prijavljen, setPrijavljen] = useState(false);
   useEffect(() => void supabase.auth.getSession().then(({ data }) => setPrijavljen(!!data.session)), []);
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("paket");
+    if (p === "premium" || p === "dozivljenjsko") zapisi({ paket: p });
+  }, []);
   const vsebine = useQuery({ queryKey: ["cf-nacrt"], queryFn: async () => ((await baza.from("content_items").select("*").limit(500)).data ?? []) as Vsebina[] });
   const naprej = async () => {
     zapisi({ odgovori: o });
@@ -73,7 +77,7 @@ export function Anketa() {
   if (ko === 5) return <Registracija onNazaj={() => setKo(4)} />;
   if (ko === 4) {
     const nac = trije(vsebine.data ?? [], o, (i) => !i.is_premium).map((i, j) => ({
-      kljuc: i.id, k: ["Zjutraj", "Čez dan", "Zvečer"][j], t: i.title, m: opisVrstice(i), img: slicica(i), zn: !slicica(i), bt: j ? CRTA : "0", go: () => void naprej(),
+      kljuc: i.id, k: ["Prva vaja", "Druga vaja", "Tretja vaja"][j], t: i.title, m: opisVrstice(i), img: slicica(i), zn: !slicica(i), bt: j ? CRTA : "0", go: () => void naprej(),
     }));
     return (
       <Ogrodje prizor="vecer" lega={[38, 0.8, 1, 0.1]}>
@@ -87,7 +91,7 @@ export function Anketa() {
     <Ogrodje prizor="vecer" lega={[39, 0.72, 1, 0.06]}>
       <main className="vst cf-zaslon" key={ko}>
         <Uvod v={{
-          aV: A[0], aP: A[1], aG: ko === 3 ? "Sestavi moj načrt" : "Naprej", aN: ko ? "Nazaj" : prijavljen ? "Zapri" : "Preskoči", koT: `Vprašanje ${ko + 1} od 4`,
+          aV: A[0], aP: A[1], aG: ko === 3 ? "Pripravi moj načrt" : "Naprej", aN: ko ? "Nazaj" : prijavljen ? "Zapri" : "Preskoči", koT: `Vprašanje ${ko + 1} od 4`,
           ank: A[2].map((t, i) => ({ t, go: () => setO({ ...o, [k]: i }), ...pil(o[k] === i) })),
           pike: [0, 1, 2, 3].map((i) => ({ w: i === ko ? "24px" : "8px", o: i <= ko ? 1 : 0.4 })),
           aNaprej: () => setKo(ko + 1), aNazaj: () => (ko ? setKo(ko - 1) : prijavljen ? void navigate({ to: "/app" }) : setKo(5)),

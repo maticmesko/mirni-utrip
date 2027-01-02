@@ -14,7 +14,7 @@ export type ContentItem = {
 };
 
 export const CONTENT_COLUMNS =
-  "id, title, description, category, duration_minutes, is_premium, is_featured, media_type, media_url, thumbnail_url, subtitle, needs, day_parts, image_key, breath_pattern";
+  "id, title, description, category, duration_minutes, is_premium, is_featured, media_type, media_url, thumbnail_url, difficulty, subtitle, needs, day_parts, image_key, breath_pattern";
 
 export type CategorySlug =
   | "meditacije"
@@ -88,3 +88,9 @@ export function isSound(item: Pick<ContentItem, "media_type" | "category">) {
 export function hasRecording(item: Pick<ContentItem, "media_url">) {
   return !!item.media_url && item.media_url.trim().length > 0;
 }
+
+type Odprta = { media_type: string; media_url?: string | null; breath_pattern?: number[] | null };
+export const jeDihanje = (i: Odprta) => i.media_type === "breathing" && (i.breath_pattern?.length ?? 0) >= 3;
+export const jeZapis = (i: Odprta) => i.media_type === "text";
+/** Edino pravilo o tem, ali se vsebina res odpre: aplikacija, prva stran in Cara. */
+export const jeOdprta = (i: Odprta) => jeDihanje(i) || jeZapis(i) || !!i.media_url?.trim();

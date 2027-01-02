@@ -4,9 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { categoryLabel } from "@/lib/content";
 import { baza } from "../podatki";
+import { jeVideo, KATEGORIJE, mapaZa, vrstaPosnetka } from "./skupno";
 
-const KATEGORIJE = ["meditacije", "dihalne-vaje", "spanje", "zvoki", "joga", "raztezanje", "afirmacije"];
-type Obstojeca = { id: string; title: string; media_url: string | null };
+type Obstojeca = { id: string; title: string; media_url: string | null; media_type: string; category: string };
 type Vrsta = { kljuc: string; file: File; naslov: string; kategorija: string; minute: number; premium: boolean; cilj: string; stanje: "caka" | "nalaga" | "koncano" | "napaka" };
 
 const poenostavi = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -37,7 +37,7 @@ export function NaloziVec() {
   const [obst, setObst] = useState<Obstojeca[]>([]);
   const [dela, setDela] = useState(false);
   const [nad, setNad] = useState(false);
-  const osvezi = () => baza.from("content_items").select("id, title, media_url").order("title").then(({ data }: { data: Obstojeca[] | null }) => setObst(data ?? []));
+  const osvezi = () => baza.from("content_items").select("id, title, media_url, media_type, category").order("title").then(({ data }: { data: Obstojeca[] | null }) => setObst(data ?? []));
   useEffect(() => void osvezi(), []);
   const nastavi = (k: string, x: Partial<Vrsta>) => setV((s) => s.map((r) => (r.kljuc === k ? { ...r, ...x } : r)));
 
@@ -55,16 +55,20 @@ export function NaloziVec() {
     let ok = 0;
     for (const r of v.filter((x) => x.stanje !== "koncano")) {
       nastavi(r.kljuc, { stanje: "nalaga" });
-      const video = r.file.type.startsWith("video") || /\.(mp4|mov)$/i.test(r.file.name);
-      const pot = `audio/${crypto.randomUUID()}.${r.file.name.split(".").pop() ?? "mp3"}`;
-      const { error: e1 } = await supabase.storage.from("content-media").upload(pot, r.file, { contentType: r.file.type || "audio/mpeg" });
-      const medij = { media_url: pot, duration_minutes: r.minute, media_type: video ? "video" : r.kategorija === "zvoki" ? "sound" : "audio" };
+      const video = jeVideo(r.file);
+      const star = obst.find((o) => o.id === r.cilj);
+      const pot = `${mapaZa(r.file)}/${crypto.randomUUID()}.${r.file.name.split(".").pop() ?? "mp3"}`;
+      const { error: e1 } = await supabase.storage.from("content-media").upload(pot, r.file, { contentType: r.file.type || (video ? "video/mp4" : "audio/mpeg") });
+      const medij = { media_url: pot, duration_minutes: r.minute, media_type: vrstaPosnetka(video, star?.category ?? r.kategorija, star?.media_type) };
       const { error: e2 } = e1 ? { error: e1 } : r.cilj
         ? await baza.from("content_items").update(medij).eq("id", r.cilj)
         : await baza.from("content_items").insert({ ...medij, title: r.naslov.trim() || r.file.name, category: r.kategorija, is_premium: r.premium });
       if (e2 && !e1) await supabase.storage.from("content-media").remove([pot]);
       if (e2) console.error(e2);
-      else ok++;
+      else {
+        ok++;
+        if (star?.media_url && !/^https?:/i.test(star.media_url)) await supabase.storage.from("content-media").remove([star.media_url]);
+      }
       nastavi(r.kljuc, { stanje: e2 ? "napaka" : "koncano" });
     }
     setDela(false);

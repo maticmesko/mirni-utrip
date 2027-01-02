@@ -2,10 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { hasActivePremium } from "@/lib/access";
+import { jeOdprta } from "@/lib/content";
 
 const NA_DAN = 60;
-// Model prehoda Lovable AI; zamenjaš ga lahko s skrivnostjo CARA_MODEL.
-const MODEL = process.env.CARA_MODEL || "openai/gpt-6.1-sol";
+// Uporabi se, če skrivnost CARA_MODEL ni nastavljena.
+const PRIVZETI_MODEL = "openai/gpt-6.1-sol";
 
 const vhod = z.object({
   sporocila: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) })).min(1).max(20),
@@ -15,7 +16,7 @@ export type CarinOdgovor =
   | { ok: true; besedilo: string; vaja?: string; stiska: boolean }
   | { ok: false; razlog: "premium" | "soglasje" | "meja" | "napaka" };
 
-const navodila = (vaje: string) => `Si Cara, AI-sogovornica v slovenski aplikaciji Carify za umirjanje, dihanje in spanje.
+const navodila = (vaje: string) => `Si Cara, sogovornica z umetno inteligenco v slovenski aplikaciji Carify za umirjanje, dihanje in spanje.
 Pišeš v lepi, naravni slovenščini, tikaš in uporabljaš spolno nevtralne oblike (ne veš, katerega spola je oseba). O sebi govoriš v ženski obliki.
 Odgovoriš kratko, v dveh ali treh stavkih, toplo in brez pretiravanja. Ne uporabljaš seznamov, emodžijev in oblikovanja. Postaviš največ eno vprašanje.
 Najprej pokažeš, da razumeš povedano, šele nato kaj predlagaš. Ne ponavljaš besed osebe in ne deliš splošnih naukov.
@@ -38,7 +39,7 @@ export const vprasajCaro = createServerFn({ method: "POST" })
       supabase.from("subscriptions").select("plan_type, status, expires_at").eq("user_id", userId).maybeSingle(),
       supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
       supabase.from("profiles").select("ai_consent_at").eq("user_id", userId).maybeSingle(),
-      supabase.from("content_items").select("id, title, category, duration_minutes, media_type, media_url").limit(300),
+      supabase.from("content_items").select("id, title, category, duration_minutes, media_type, media_url, breath_pattern").limit(300),
     ]);
     if (admin !== true && !hasActivePremium(sub)) return { ok: false, razlog: "premium" };
     if (!profil?.ai_consent_at) return { ok: false, razlog: "soglasje" };
@@ -57,15 +58,22 @@ export const vprasajCaro = createServerFn({ method: "POST" })
     }
     if (dovoljeno !== true) return { ok: false, razlog: "meja" };
 
-    type V = { id: string; title: string; category: string; duration_minutes: number; media_type: string; media_url: string | null };
-    const vaje = ((vsebine ?? []) as V[]).filter((v) => v.media_url?.trim() || v.media_type === "text" || v.media_type === "breathing");
+    type V = { id: string; title: string; category: string; duration_minutes: number; media_type: string; media_url: string | null; breath_pattern: number[] | null };
+    const vaje = ((vsebine ?? []) as V[]).filter(jeOdprta);
+    // Neuspel odgovor se ne šteje v dnevno mejo.
+    const vrni = async (): Promise<CarinOdgovor> => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (supabaseAdmin as any).rpc("vrni_caro", { _user_id: userId });
+      if (error) console.error("vrni_caro", error);
+      return { ok: false, razlog: "napaka" };
+    };
     try {
       const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${kljuc}`, "Content-Type": "application/json" },
         signal: AbortSignal.timeout(30_000),
         body: JSON.stringify({
-          model: MODEL,
+          model: process.env.CARA_MODEL || PRIVZETI_MODEL,
           messages: [
             { role: "system", content: navodila(vaje.map((v, i) => `${i + 1}. ${v.title} (${v.category}, ${v.duration_minutes} min)`).join("\n")) },
             ...data.sporocila,
@@ -74,7 +82,7 @@ export const vprasajCaro = createServerFn({ method: "POST" })
       });
       if (!r.ok) {
         console.error("Cara: prehod je vrnil", r.status);
-        return { ok: false, razlog: "napaka" };
+        return await vrni();
       }
       const j = (await r.json()) as { choices?: { message?: { content?: string } }[] };
       const surovo = j.choices?.[0]?.message?.content ?? "";
@@ -82,10 +90,10 @@ export const vprasajCaro = createServerFn({ method: "POST" })
       const st = surovo.match(/\[\[VAJA:\s*(\d+)\]\]/);
       const vaja = !stiska && st ? vaje[Number(st[1]) - 1]?.id : undefined;
       const besedilo = surovo.replace(/\[\[[^\]]*\]\]/g, "").trim();
-      if (!besedilo) return { ok: false, razlog: "napaka" };
+      if (!besedilo) return await vrni();
       return { ok: true, besedilo, stiska, ...(vaja ? { vaja } : {}) };
     } catch (e) {
       console.error("Cara", e instanceof Error ? e.name : "napaka");
-      return { ok: false, razlog: "napaka" };
+      return await vrni();
     }
   });

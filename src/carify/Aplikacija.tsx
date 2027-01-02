@@ -5,26 +5,29 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { hasActivePremium } from "@/lib/access";
-import { captureLead } from "@/lib/leads.functions";
+import { zapisiZanimanje } from "@/lib/leads.functions";
+import { izbrisiRacun, nastaviObnavljanje, odstopiOdNakupa, potrdiNakup, stanjePlacil, STEVILO_DNI_ZA_ODSTOP, zacniNakup } from "@/lib/placila.functions";
+import { KLJUC_DOSTOPA, useAccess } from "@/components/player/use-access";
 import { vprasajCaro } from "@/lib/cara.functions";
 import { useContentItems } from "@/components/player/use-content";
 import { usePlayer, usePlayerTime, type SleepMode } from "@/components/player/PlayerProvider";
 import { normalizeCategory } from "@/lib/content";
 import { Ogrodje, useSirina, type Prizor } from "./Ogrodje";
-import { Ocena, Soglasje } from "./Okna";
+import { Ocena, Okno, Potrdi, Soglasje, type Vprasanje } from "./Okna";
+import { Program, useProgrami } from "./Programi";
 import { SirokaMreza } from "./pogledi/SirokaMreza";
 import * as Z from "./pogledi/Zasloni";
 import { BARVE, CUSTVA, POMOC } from "./custva";
 import { useDihanje, V478, type Vzorec } from "./dihanje";
 import {
-  baza, CRTA, delDneva, jeDihanje, jePripravljena, jeStiska, jeZapis, KREM, kvadrant, KVADRANTI, lik, min, opisVrstice, pil, pocisti, podnaslov,
-  POTREBE, potrebe, PRAZNI, PREDVAJAJ, preberi, PREMOR, razvrsti, SKUPINE, slicica, TINTA, veliko, type Cas, type Odgovori, type Vsebina,
+  baza, CRTA, delDneva, jeDihanje, jePripravljena, jeStiska, jeZapis, KREM, kvadrant, KVADRANTI, lik, min, dniZVajo, opisVrstice, pil, pocisti, podnaslov,
+  POTREBE, potrebe, PRAZNI, PREDVAJAJ, preberi, PREMOR, razvrsti, SKUPINE, slicica, TINTA, veliko, zapisi, type Cas, type Odgovori, type Vsebina,
 } from "./podatki";
 
-type Zaslon = "danes" | "knjiznica" | "pregled" | "custva" | "zapis" | "jaz" | "paketi" | "dihanje" | "cara";
+type Zaslon = "danes" | "knjiznica" | "pregled" | "custva" | "zapis" | "jaz" | "paketi" | "dihanje" | "cara" | "program" | "racun";
 const POTI: Record<Zaslon, string> = {
   danes: "/app", knjiznica: "/app/library", pregled: "/app/journal", custva: "/app/journal/new", zapis: "/app/journal/entry",
-  jaz: "/app/profile", paketi: "/app/paywall", dihanje: "/app/breathe", cara: "/app/cara",
+  jaz: "/app/profile", paketi: "/app/paywall", dihanje: "/app/breathe", cara: "/app/cara", program: "/app/program", racun: "/app/account",
 };
 type Zapis = { id: string; tabela: "mood_checkins" | "journal_entries"; e: number; a: number; b: number; z: string; d: Date };
 type Sporocilo = { me?: boolean; t?: string; vaja?: string; sos?: boolean; pise?: boolean };
@@ -32,7 +35,7 @@ type Profil = {
   full_name: string | null; onboarding_answers: Odgovori | null; journal_consent_at: string | null; ai_consent_at: string | null;
 };
 
-const POZDRAV: Sporocilo = { t: "Živijo. Kako si danes?" };
+const POZDRAV: Sporocilo = { t: "Živjo! Kako se danes počutiš?" };
 const HITRO = ["Ne morem zaspati", "V glavi mi kar brni", "Danes je bilo lepo"];
 
 const Pogled = createContext<ReactNode>(null);
@@ -59,11 +62,7 @@ export function Aplikacija() {
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       const id = u.user?.id ?? "";
-      const [{ data: pr }, { data: sub }, { data: admin }] = await Promise.all([
-        baza.from("profiles").select("full_name, onboarding_answers, journal_consent_at, ai_consent_at").eq("user_id", id).maybeSingle(),
-        supabase.from("subscriptions").select("plan_type, status, expires_at").eq("user_id", id).maybeSingle(),
-        supabase.rpc("has_role", { _user_id: id, _role: "admin" }),
-      ]);
+      const { data: pr } = await baza.from("profiles").select("full_name, onboarding_answers, journal_consent_at, ai_consent_at").eq("user_id", id).maybeSingle();
       const profil = (pr ?? {}) as Profil;
       // Odgovori iz ankete, ki je bila izpolnjena pred registracijo.
       const meta = u.user?.user_metadata?.onboarding as { odgovori?: Odgovori } | undefined;
@@ -77,14 +76,17 @@ export function Aplikacija() {
           pocisti();
         }
       }
-      return { id, email: u.user?.email ?? "", profil, sub, admin: admin === true };
+      return { id, email: u.user?.email ?? "", profil };
     },
     staleTime: 60_000,
   });
   const id = jaz.data?.id ?? "";
   const odg = jaz.data?.profil.onboarding_answers ?? PRAZNI;
-  const placnik = hasActivePremium(jaz.data?.sub);
-  const premium = placnik || jaz.data?.admin === true;
+  const dostop = useAccess();
+  const sub = dostop.data?.sub ?? null;
+  const admin = dostop.data?.isAdmin === true;
+  const placnik = hasActivePremium(sub);
+  const premium = placnik || admin;
   const ime = (jaz.data?.profil.full_name ?? "").trim().split(" ")[0] ?? "";
 
   const priljubljene = useQuery({
@@ -129,12 +131,16 @@ export function Aplikacija() {
   const [pod, setPod] = useState(5);
   const [zap, setZap] = useState("");
   const [shranjujem, setShranjujem] = useState(false);
-  const [paket, setPaket] = useState(0);
+  const [izbranPaket] = useState(() => preberi().paket);
+  const [paket, setPaket] = useState(izbranPaket === "dozivljenjsko" ? 1 : 0);
   const [vaja, setVaja] = useState<Vsebina | null>(null);
-  const [okno, setOkno] = useState<null | "dnevnik" | "cara" | "ocena">(null);
+  const [okno, setOkno] = useState<null | "dnevnik" | "cara" | "ocena" | "programi">(null);
   const [cara, setCara] = useState<Sporocilo[]>([POZDRAV]);
   const [vnos, setVnos] = useState("");
   const [vsiZapisi, setVsiZapisi] = useState(5);
+  const [vprasanje, setVprasanje] = useState<Vprasanje | null>(null);
+  const [programId, setProgramId] = useState("");
+  const cakajoce = useRef("");
 
   const ura: Cas = delDneva();
   const odpri = (i: Vsebina) => {
@@ -160,6 +166,10 @@ export function Aplikacija() {
     };
   };
 
+  // ---------- programi
+  const programi = useProgrami(id, vse);
+  const program = programi.data?.find((x) => x.id === programId) ?? null;
+
   // ---------- dihanje
   const vajaD = vaja ?? vse.find((i) => jeDihanje(i) && p.canAccess(i)) ?? null;
   const vz = vajaD?.breath_pattern;
@@ -173,7 +183,7 @@ export function Aplikacija() {
       if (vajaD && id) {
         void supabase.from("completed_sessions").insert({ user_id: id, content_id: vajaD.id }).then(() => qc.invalidateQueries({ queryKey: ["cf-opravljene"] }));
       }
-      toast.success("Vaja je opravljena. Kako se počutiš?");
+      toast.success("Kako se počutiš po vaji?");
       setE(-1);
       pojdi("custva");
     },
@@ -259,8 +269,8 @@ export function Aplikacija() {
   const predlog = useMemo(() => {
     if (e < 0) return null;
     const zelja = [nad < 5 ? 2 : 0, 3, pod < 5 ? 5 : 1, 5][kvadrant(e)]!;
-    return razvrsti(vse.filter((i) => normalizeCategory(i.category) !== "zvoki"), zelja, ura, 0, p.canAccess)[0] ?? null;
-  }, [e, nad, pod, vse, ura, p.canAccess]);
+    return razvrsti(vse.filter((i) => normalizeCategory(i.category) !== "zvoki"), zelja, ura, odg, p.canAccess)[0] ?? null;
+  }, [e, nad, pod, vse, ura, odg, p.canAccess]);
   const pomoc = e >= 0 && POMOC.includes(CUSTVA[e]![0]);
   const shrani = async (soglasje = !!jaz.data?.profil.journal_consent_at) => {
     if (e < 0 || !id || shranjujem) return;
@@ -284,20 +294,24 @@ export function Aplikacija() {
     await qc.invalidateQueries({ queryKey: ["cf-profil"] });
     setOkno(null);
     if (kaj === "journal_consent_at") void shrani(true);
+    else if (cakajoce.current) {
+      const t = cakajoce.current;
+      cakajoce.current = "";
+      void reci(t, true);
+    }
   };
   const izbrisi = async (z: Zapis) => {
-    if (!window.confirm("Izbrišem ta zapis? Tega ne bo mogoče razveljaviti.")) return;
     const { error } = await supabase.from(z.tabela).delete().eq("id", z.id).eq("user_id", id);
     if (error) return void toast.error("Zapisa ni bilo mogoče izbrisati.");
     void qc.invalidateQueries({ queryKey: ["cf-dnevnik"] });
   };
 
   // ---------- pregled
-  const zapisi = dnevnik.data ?? [];
+  const seznam = dnevnik.data ?? [];
   const danes0 = new Date();
   danes0.setHours(0, 0, 0, 0);
   const dni = (d: Date) => Math.round((danes0.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
-  const mesec = Array.from({ length: 28 }, (_, i) => zapisi.find((z) => z.e >= 0 && dni(z.d) === 27 - i)?.e ?? -1);
+  const mesec = Array.from({ length: 28 }, (_, i) => seznam.find((z) => z.e >= 0 && dni(z.d) === 27 - i)?.e ?? -1);
   const stej = [0, 0, 0, 0];
   mesec.forEach((x) => x >= 0 && stej[kvadrant(x)]!++);
   const kdaj = (d: Date) => {
@@ -306,22 +320,26 @@ export function Aplikacija() {
     return n === 0 ? `Danes ${u}` : n === 1 ? `Včeraj ${u}` : d.toLocaleDateString("sl-SI", { day: "numeric", month: "long" });
   };
   const pregled = {
-    pov: dnevnik.isError ? "Dnevnika ni bilo mogoče naložiti." : stej.some(Boolean) ? `V zadnjih 28 dneh je bilo največ ${["viharnih", "sončnih", "meglenih", "mirnih"][stej.indexOf(Math.max(...stej))]} dni.` : "Tu se bodo zbirali tvoji dnevi.",
+    pov: dnevnik.isError ? "Dnevnika ni bilo mogoče naložiti." : stej.some(Boolean) ? `V zadnjih 28 dneh je bilo največ ${["viharnih", "sončnih", "meglenih", "mirnih"][stej.indexOf(Math.max(...stej))]} dni.` : "Tukaj bodo tvoji zapisi o počutju.",
     mes: mesec.map((x) => ({ b: x < 0 ? "transparent" : BARVE[x], r: x < 0 ? "1.5px solid rgba(255,255,255,.5)" : "0" })),
-    imaZapise: zapisi.length > 0,
-    zapisi: zapisi.slice(0, vsiZapisi).map((z, j) => ({
+    imaZapise: seznam.length > 0,
+    zapisi: seznam.slice(0, vsiZapisi).map((z, j) => ({
       kljuc: z.id, t: z.e >= 0 ? veliko(CUSTVA[z.e]![0]) : "Zapis", z: z.z || (z.e >= 0 ? CUSTVA[z.e]![1] : ""), d: kdaj(z.d), b: z.e >= 0 ? BARVE[z.e] : "rgba(255,255,255,.5)",
-      po: z.e >= 0 ? lik((z.e % 10) / 9, 1 - Math.floor(z.e / 10) / 9, z.a / 10, z.b / 10, 46) : lik(0.3, 0.3, 0.3, 0.3, 46), bt: j ? CRTA : "0", brisi: () => void izbrisi(z),
+      po: z.e >= 0 ? lik((z.e % 10) / 9, 1 - Math.floor(z.e / 10) / 9, z.a / 10, z.b / 10, 46) : lik(0.3, 0.3, 0.3, 0.3, 46), bt: j ? CRTA : "0", brisi: () => setVprasanje({ naslov: "Izbrišem ta zapis?", opis: "Izbrisanega zapisa ni mogoče povrniti.", gumb: "Izbriši", onDa: () => izbrisi(z) }),
     })),
   };
 
   // ---------- Cara
   const posljiCari = useServerFn(vprasajCaro);
   const caka = cara.some((m) => m.pise);
-  const reci = async (besedilo: string) => {
+  const reci = async (besedilo: string, soglasje = !!jaz.data?.profil.ai_consent_at) => {
     const t = besedilo.trim().slice(0, 1200);
     if (!t || caka) return;
-    if (!jaz.data?.profil.ai_consent_at) return setOkno("cara");
+    if (!soglasje) {
+      cakajoce.current = t;
+      setVnos(t);
+      return setOkno("cara");
+    }
     setVnos("");
     const doZdaj: Sporocilo[] = [...cara, { me: true, t }];
     if (jeStiska(t)) {
@@ -337,7 +355,7 @@ export function Aplikacija() {
     }
     const odgovor: Sporocilo[] = o.ok
       ? [{ t: o.besedilo }, ...(o.vaja ? [{ vaja: o.vaja }] : []), ...(o.stiska ? [{ sos: true }] : [])]
-      : [{ t: o.razlog === "meja" ? "Za danes sva dosegla mejo sporočil. Jutri lahko nadaljujeva." : o.razlog === "premium" ? "Pogovor z mano je del paketa Premium." : "Trenutno ne morem odgovoriti. Poskusi znova čez minuto." }];
+      : [{ t: o.razlog === "meja" ? "Za danes ni več razpoložljivih sporočil. Nadaljujeva lahko jutri." : o.razlog === "premium" ? "Za pogovor s Caro potrebuješ Premium." : "Trenutno ne morem odgovoriti. Poskusi znova čez minuto." }];
     setCara([...doZdaj, ...odgovor]);
   };
   const pogovor = {
@@ -353,7 +371,7 @@ export function Aplikacija() {
   };
 
   // ---------- predvajalnik
-  const SPANJE: [SleepMode, string][] = [[null, "Brez časovnika"], ["end", "Ugasni po vaji"], [10, "Ugasni čez 10 minut"], [30, "Ugasni čez 30 minut"]];
+  const SPANJE: [SleepMode, string][] = [[null, "Brez samodejne ustavitve"], ["end", "Ustavi po koncu vaje"], [10, "Ustavi predvajanje čez 10 minut"], [30, "Ustavi predvajanje čez 30 minut"]];
   const sp = Math.max(0, SPANJE.findIndex((x) => x[0] === p.sleep));
   const tr = p.track as Vsebina | null;
   const shranjena = !!tr && (priljubljene.data ?? []).includes(tr.id);
@@ -371,7 +389,7 @@ export function Aplikacija() {
     now: min(cas.time), left: cas.duration ? "−" + min(cas.duration - cas.time) : "–:–", seek: (x: ChangeEvent<HTMLInputElement>) => p.seek(Number(x.target.value)),
     back: () => p.skip(-15), fwd: () => p.skip(15), toggle: p.toggle, playLabel: p.status === "playing" ? "Premor" : "Predvajaj", pi: p.status === "playing" ? PREMOR : PREDVAJAJ,
     fav: shranjena, favT: shranjena ? "Shranjeno" : "Shrani", like: () => void vsecek(),
-    timerT: typeof p.sleep === "number" && cas.sleepRemaining != null ? `Ugasne čez ${min(cas.sleepRemaining)}` : SPANJE[sp]![1], timer: () => p.setSleep(SPANJE[(sp + 1) % 4]![0]),
+    timerT: typeof p.sleep === "number" && cas.sleepRemaining != null ? `Ustavi se čez ${min(cas.sleepRemaining)}` : SPANJE[sp]![1], timer: () => p.setSleep(SPANJE[(sp + 1) % 4]![0]),
     koncaj: () => {
       p.close();
       setE(-1);
@@ -381,7 +399,7 @@ export function Aplikacija() {
   };
 
   // ---------- danes in knjižnica
-  const red = razvrsti(vse, f, ura, odg.dl, p.canAccess);
+  const red = razvrsti(vse, f, ura, odg, p.canAccess);
   const prva = red.find((i) => jePripravljena(i) && p.canAccess(i)) ?? red[0];
   const ostale = red.filter((i) => i !== prva);
   const pozdrav = { zora: "Dobro jutro", dan: "Dober dan", vecer: "Dober večer", noc: "Lahko noč" }[ura];
@@ -403,7 +421,8 @@ export function Aplikacija() {
   // ---------- jaz in paketi
   const teden = opravljene.data ?? new Set<number>();
   const geslo = async () => {
-    const { error } = await supabase.auth.resetPasswordForEmail(jaz.data?.email ?? "", { redirectTo: `${window.location.origin}/reset-password` });
+    if (!jaz.data?.email) return void toast("Trenutek, račun se še nalaga.");
+    const { error } = await supabase.auth.resetPasswordForEmail(jaz.data.email, { redirectTo: `${window.location.origin}/reset-password` });
     if (error) toast.error("Povezave ni bilo mogoče poslati. Poskusi znova.");
     else toast.success("Povezavo za novo geslo smo ti poslali po e-pošti.");
   };
@@ -416,35 +435,125 @@ export function Aplikacija() {
   const vrsteJaz = [
     { t: "Moj načrt", m: POTREBE[odg.n], go: () => void navigate({ to: "/onboarding" }) },
     { t: "Shranjene vaje", m: String(priljubljene.data?.length ?? 0), go: () => { setKat(SKUPINE.length); setIsk(""); pojdi("knjiznica"); } },
-    { t: "Paket", m: jaz.data?.sub?.plan_type === "lifetime" ? "Doživljenjsko" : placnik ? "Premium" : "Brezplačno", go: na("paketi") },
+    { t: "Paket", m: sub?.plan_type === "lifetime" ? "Doživljenjsko" : placnik ? "Premium" : "Brezplačno", go: na("paketi") },
     { t: "Oceni Carify", m: "", go: () => setOkno("ocena") },
-    ...(jaz.data?.admin ? [{ t: "Urejanje vsebin", m: "", go: () => void navigate({ to: "/admin" }) }] : []),
-    { t: "Spremeni geslo", m: "", go: () => void geslo() },
-    { t: "Odjava", m: "", go: () => void odjava() },
+    ...(admin ? [{ t: "Urejanje vsebin", m: "", go: () => void navigate({ to: "/admin" }) }] : []),
+    { t: "Račun in zasebnost", m: "", go: na("racun") },
   ].map((r, i) => ({ ...r, bt: i ? CRTA : "0" }));
   const n = teden.size;
   const profil = {
     ime: ime || "Jaz", vrsteJaz,
-    tedenT: n === 0 ? "Ta teden te čaka prva vaja." : n === 1 ? "En dan z vajo ta teden." : n === 2 ? "Dva dneva z vajo ta teden." : n === 3 ? "Trije dnevi z vajo ta teden." : n === 4 ? "Štirje dnevi z vajo ta teden." : `${["Pet", "Šest", "Sedem"][n - 5]} dni z vajo ta teden.`,
+    tedenT: dniZVajo(n),
     teden: ["P", "T", "S", "Č", "P", "S", "N"].map((t, i) => {
       const on = teden.has(i);
       return { kljuc: i, t, b: on ? KREM : "transparent", r: on ? "0" : "1.5px solid rgba(255,255,255,.7)", s: on ? "0 0 18px rgba(255,227,184,.6)" : "none", w: on ? 600 : 400 };
     }),
   };
-  const zeljaPremium = useServerFn(captureLead);
+  const stanje = useServerFn(stanjePlacil);
+  const zanimanje = useServerFn(zapisiZanimanje);
+  const nakup = useServerFn(zacniNakup);
+  const potrdi = useServerFn(potrdiNakup);
+  const obnavljanje = useServerFn(nastaviObnavljanje);
+  const odstop = useServerFn(odstopiOdNakupa);
+  const izbris = useServerFn(izbrisiRacun);
+  const placila = useQuery({ queryKey: ["cf-placila"], queryFn: () => stanje(), staleTime: 300_000 });
+  const vklopljena = placila.data?.vklopljena === true;
+  const [placujem, setPlacujem] = useState(false);
+  const osveziDostop = () => qc.invalidateQueries({ queryKey: KLJUC_DOSTOPA });
+  const dozivljenjsko = sub?.plan_type === "lifetime";
   const kupi = async () => {
-    if (premium) return void toast("Premium že imaš.");
+    if (placujem || placila.isLoading) return;
+    if (dozivljenjsko || (paket === 0 && placnik)) return void toast("Ta paket že imaš.");
+    const izbran = paket ? "dozivljenjsko" : "premium";
+    setPlacujem(true);
     try {
-      await zeljaPremium({ data: { email: jaz.data?.email ?? "", source: paket ? "zelja-dozivljenjsko" : "zelja-premium" } });
-      toast("Plačila še pripravljamo. Tvojo željo smo si zapisali.");
+      if (!vklopljena) {
+        const r = await zanimanje({ data: { paket: izbran } });
+        if (r.ok) toast.success("Zapisano. Ko bo nakup mogoč, ti pišemo na e-naslov.");
+        else toast.error("Ni uspelo. Poskusi znova.");
+        return;
+      }
+      const r = await nakup({ data: { paket: izbran } });
+      if (r.ok) window.location.assign(r.url);
+      else toast.error(r.sporocilo);
     } catch {
-      toast("Plačila še pripravljamo. Poskusi znova čez nekaj dni.");
+      toast.error("Ni uspelo. Poskusi znova.");
+    } finally {
+      setPlacujem(false);
     }
   };
+  // Vrnitev s plačilne strani in paket, izbran na prvi strani.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const seja = url.searchParams.get("placilo");
+    if (seja) {
+      window.history.replaceState(window.history.state, "", url.pathname);
+      void potrdi({ data: { seja } }).then(async (r) => {
+        await osveziDostop();
+        if (r.ok) toast.success("Hvala. Premium je odprt.");
+        else toast(r.sporocilo);
+      }).catch(() => toast("Plačilo še preverjamo. Dostop se bo odprl sam."));
+    } else if (izbranPaket) pojdi("paketi");
+    zapisi({ paket: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const paketi = {
-    pgo: paket === 0 ? "Nadaljuj za 6,99 € na mesec" : "Nadaljuj za 89 €", kupi: () => void kupi(),
+    pakO: vklopljena ? "Vse vaje in zvoki ter pogovor s\u00a0Caro." : "Nakup še ni mogoč. Izberi paket in obvestimo te, ko bo na voljo.",
+    pgo: placujem ? "Trenutek …" : !vklopljena ? "Obvesti me" : paket === 0 ? "Na plačilo, 6,99 € na mesec" : "Na plačilo, 89 €", kupi: () => void kupi(),
     ...Object.fromEntries([0, 1].flatMap((k) => { const x = pil(paket === k); return [["pa" + k, x.on], ["pr" + k, x.r], ["pg" + k, x.b], ["pc" + k, x.f], ["pp" + k, () => setPaket(k)]]; })),
   };
+
+  // ---------- račun in zasebnost
+  const dan = (d?: string | null) => (d ? new Date(d).toLocaleDateString("sl-SI", { day: "numeric", month: "long", year: "numeric" }) : "");
+  const izvozi = async () => {
+    const tabele = ["profiles", "mood_checkins", "journal_entries", "favorites", "completed_sessions", "program_progress", "reviews", "subscriptions"];
+    const vrste = await Promise.all(tabele.map((t) => baza.from(t).select("*").eq("user_id", id)));
+    if (vrste.some((r) => r.error)) return void toast.error("Podatkov ni bilo mogoče pripraviti. Poskusi znova.");
+    const podatki = { izvozeno: new Date().toISOString(), email: jaz.data?.email, ...Object.fromEntries(tabele.map((t, i) => [t, vrste[i].data])) };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(podatki, null, 2)], { type: "application/json" }));
+    a.download = "carify-moji-podatki.json";
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  const preklici = async (kaj: "journal_consent_at" | "ai_consent_at") => {
+    const { error } = await baza.from("profiles").update({ [kaj]: null }).eq("user_id", id);
+    if (error) return void toast.error("Ni uspelo. Poskusi znova.");
+    if (kaj === "ai_consent_at") setCara([POZDRAV]);
+    await qc.invalidateQueries({ queryKey: ["cf-profil"] });
+    toast.success("Soglasje je preklicano.");
+  };
+  const izbrisiDnevnik = async () => {
+    const r = await Promise.all([supabase.from("mood_checkins").delete().eq("user_id", id), supabase.from("journal_entries").delete().eq("user_id", id)]);
+    if (r.some((x) => x.error)) return void toast.error("Dnevnika ni bilo mogoče izbrisati. Poskusi znova.");
+    await qc.invalidateQueries({ queryKey: ["cf-dnevnik"] });
+    toast.success("Dnevnik je izbrisan.");
+  };
+  const izvedi = async (f: () => Promise<{ ok: true } | { ok: false; sporocilo: string }>, uspeh: string, potem?: () => void) => {
+    const r = await f().catch(() => ({ ok: false as const, sporocilo: "Ni uspelo. Poskusi znova." }));
+    if (!r.ok) return void toast.error(r.sporocilo);
+    toast.success(uspeh);
+    await osveziDostop();
+    potem?.();
+  };
+  const vRoku = !!sub?.purchased_at && placnik && Date.now() - new Date(sub.purchased_at).getTime() < STEVILO_DNI_ZA_ODSTOP * 86_400_000;
+  const racun = [
+    { t: "Spremeni geslo", go: () => void geslo() },
+    { t: "Prenesi moje podatke", go: () => void izvozi() },
+    ...(sub?.plan_type === "premium_monthly" && placnik ? [sub.cancel_at_period_end
+      ? { t: "Obnovi naročnino", m: `Poteče ${dan(sub.expires_at)}`, go: () => void izvedi(() => obnavljanje({ data: { odpovej: false } }), "Naročnina se bo spet obnavljala.") }
+      : { t: "Odpovej naročnino", m: "", go: () => setVprasanje({ naslov: "Odpovem naročnino?", opis: `Premium ti ostane do ${dan(sub.expires_at)}, potem se ne obnovi več.`, gumb: "Odpovej", onDa: () => izvedi(() => obnavljanje({ data: { odpovej: true } }), "Naročnina je odpovedana.") }) }] : []),
+    ...(sub?.withdrawal_requested_at ? [{ t: "Odstop od nakupa", m: "V obravnavi", go: () => void toast("Zahtevo smo prejeli. Denar vrnemo najpozneje v 14 dneh.") }]
+      : vRoku ? [{ t: "Odstopi od nakupa", m: "", go: () => setVprasanje({ naslov: "Odstopiš od nakupa?", opis: "Denar ti vrnemo najpozneje v 14 dneh. Ko je vračilo izvedeno, se Premium zapre.", gumb: "Odstopi od nakupa", onDa: () => izvedi(() => odstop(), "Zahtevo smo prejeli.") }) }] : []),
+    ...(jaz.data?.profil.journal_consent_at ? [{ t: "Prekliči soglasje za dnevnik", m: "", go: () => setVprasanje({ naslov: "Prekličem soglasje za dnevnik?", opis: "Novih zapisov ne bomo shranjevali. Obstoječi ostanejo, dokler jih ne izbrišeš.", gumb: "Prekliči soglasje", onDa: () => preklici("journal_consent_at") }) }] : []),
+    ...(seznam.length ? [{ t: "Izbriši ves dnevnik", m: "", go: () => setVprasanje({ naslov: "Izbrišem ves dnevnik?", opis: "Izbrisani bodo vsi zapisi o počutju. Povrniti jih ni mogoče.", gumb: "Izbriši dnevnik", onDa: izbrisiDnevnik }) }] : []),
+    ...(jaz.data?.profil.ai_consent_at ? [{ t: "Prekliči soglasje za Caro", m: "", go: () => setVprasanje({ naslov: "Prekličem soglasje za Caro?", opis: "Cara ne bo več prejemala tvojih sporočil. Trenutni pogovor se izbriše.", gumb: "Prekliči soglasje", onDa: () => preklici("ai_consent_at") }) }] : []),
+    { t: "Izbriši račun", m: "", go: () => setVprasanje({
+      naslov: "Izbrišem tvoj račun?", opis: "Izbrisani bodo račun, dnevnik, shranjene vaje in ocena, mesečna naročnina pa se takoj ustavi. Tega ni mogoče razveljaviti.", gumb: "Izbriši račun", beseda: "IZBRIŠI",
+      onDa: () => izvedi(() => izbris(), "Račun je izbrisan.", () => void odjava()),
+    }) },
+    { t: "Odjava", m: "", go: () => void odjava() },
+  ];
 
   // ---------- skupaj
   const caraPot = zaslon === "cara" && premium;
@@ -462,8 +571,8 @@ export function Aplikacija() {
   };
   useEffect(() => {
     if (zaslon === "zapis" && e < 0) pojdi("custva");
-    if (pot === "/app/sounds") pojdi("knjiznica");
-  }, [zaslon, e, pojdi, pot]);
+    if (pot === "/app/sounds" || (zaslon === "program" && programi.isSuccess && !program)) pojdi("knjiznica");
+  }, [zaslon, e, pojdi, pot, programi.isSuccess, program]);
 
   let pogled: ReactNode;
   let prizor: Prizor = "vecer";
@@ -479,7 +588,19 @@ export function Aplikacija() {
   else if (zaslon === "pregled") { pogled = <Z.Pregled v={v} />; prizor = "gozd"; lega = [0, 0, 0, 0.55]; }
   else if (zaslon === "custva") { pogled = <Z.Custva v={v} />; prizor = "gozd"; lega = [0, 0, 0, 0.5]; }
   else if (zaslon === "zapis") { pogled = e >= 0 ? <Z.Zapis v={v} /> : null; prizor = "gozd"; lega = [0, 0, 0, 0.58]; }
-  else if (zaslon === "cara") { pogled = caraPot ? <Z.CaraPogovor v={v} /> : jaz.isLoading ? null : <Z.CaraUvod v={v} />; prizor = "gora"; lega = [0, 0, 0, caraPot ? 0.68 : 0.56]; }
+  else if (zaslon === "cara") { pogled = caraPot ? <Z.CaraPogovor v={v} /> : dostop.isLoading ? null : <Z.CaraUvod v={v} />; prizor = "gora"; lega = [0, 0, 0, caraPot ? 0.68 : 0.56]; }
+  else if (zaslon === "program") { pogled = program ? <Program p={program} vrstica={(i) => ({ opis: opisVrstice(i), zaklenjena: !p.canAccess(i), odpri: () => odpri(i) })} userId={id} onZapri={na("knjiznica")} /> : null; lega = [40, 0.8, 0.5, 0.58]; }
+  else if (zaslon === "racun") {
+    pogled = (
+      <div className="cf-racun">
+        <button type="button" className="cf-nazaj" onClick={na("jaz")}>Nazaj</button>
+        <h1>Račun in zasebnost.</h1>
+        <p>{jaz.data?.email}</p>
+        <div className="sc">{racun.map((r) => <button key={r.t} type="button" onClick={r.go}><span>{r.t}</span><small>{"m" in r ? r.m : ""}</small></button>)}</div>
+      </div>
+    );
+    lega = [41, 0.72, 0.6, 0.3];
+  }
   else if (zaslon === "dihanje") { pogled = <Z.Dihanje v={v} />; lega = [50, 0.6, 0, 0.2]; }
   else if (zaslon === "jaz") { pogled = <Z.Jaz v={v} />; lega = [41, 0.72, 1, 0.06]; }
   else { pogled = <Z.Paketi v={v} />; lega = [38.5, 0.8, 1, 0.04]; }
@@ -494,7 +615,10 @@ export function Aplikacija() {
     ) : undefined}>
       <main key={p.expanded ? "predvajalnik" : zaslon} className={`vst cf-zaslon${p.track && !p.expanded && nav ? " cf-zmini" : ""}`}>
         <Pogled.Provider value={pogled}><Outlet /></Pogled.Provider>
-        {zaslon === "pregled" && !p.expanded && zapisi.length > vsiZapisi && (
+        {zaslon === "knjiznica" && !p.expanded && !!programi.data?.length && (
+          <button type="button" className="cf-vec" onClick={() => setOkno("programi")}>Večdnevni programi</button>
+        )}
+        {zaslon === "pregled" && !p.expanded && seznam.length > vsiZapisi && (
           <button type="button" className="cf-vec" onClick={() => setVsiZapisi((x) => x + 20)}>Starejši zapisi</button>
         )}
       </main>
@@ -512,9 +636,20 @@ export function Aplikacija() {
         </Soglasje>
       )}
       {okno === "cara" && (
-        <Soglasje naslov="Preden začneva." gumb="Strinjam se" onDa={() => void privoli("ai_consent_at")} onNe={() => setOkno(null)}>
+        <Soglasje naslov="Preden začneva." gumb="Strinjam se" onDa={() => void privoli("ai_consent_at")} onNe={() => { cakajoce.current = ""; setOkno(null); }}>
           Cara je umetna inteligenca. Tvoja sporočila obdela zunanji ponudnik umetne inteligence, v Carifyju pa jih ne shranjujemo. Ne piši imen, naslovov in drugih podatkov, po katerih bi te lahko prepoznali. Cara ni terapevtka in se lahko zmoti.
         </Soglasje>
+      )}
+      {vprasanje && <Potrdi v={vprasanje} onZapri={() => setVprasanje(null)} />}
+      {okno === "programi" && (
+        <Okno naslov="Izberi program." onZapri={() => setOkno(null)}>
+          {(programi.data ?? []).map((x) => (
+            <button key={x.id} type="button" className="cf-izbira" onClick={() => { if (x.is_premium && !premium) { setOkno(null); return pojdi("paketi"); } setProgramId(x.id); setOkno(null); pojdi("program"); }}>
+              <span>{x.title}</span><small>{x.dnevi.length} dni{x.is_premium && !premium ? ", Premium" : ""}</small>
+            </button>
+          ))}
+          <button type="button" className="cf-tiho" onClick={() => setOkno(null)}>Zapri</button>
+        </Okno>
       )}
       {okno === "ocena" && <Ocena userId={id} onKonec={() => setOkno(null)} />}
     </Ogrodje>

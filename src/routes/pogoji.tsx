@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/carify/Logo";
+import { stanjePlacil } from "@/lib/placila.functions";
 
-export const Route = createFileRoute("/pogoji")({ head: () => ({ meta: [{ title: "Pogoji uporabe – Carify" }] }), component: Pogoji });
+export const Route = createFileRoute("/pogoji")({ head: () => ({ meta: [{ title: "Pogoji uporabe – Carify" }] }), loader: () => stanjePlacil(), component: Pogoji });
 
 function Pogoji() {
+  const { vklopljena } = Route.useLoaderData();
   return (
     <main className="cf-pravno">
       <Link to="/" aria-label="Carify, na prvo stran" style={{ display: "inline-block", background: "#2F6B3C", color: "#fff", padding: "12px 18px", borderRadius: 24 }}><Logo /></Link>
@@ -17,7 +19,14 @@ function Pogoji() {
       <h2>Račun</h2>
       <p>Za račun potrebuješ veljaven e-naslov. Geslo hrani zase. Račun je namenjen eni osebi.</p>
       <h2>Brezplačni in plačljivi paketi</h2>
-      <p>Osnovne vsebine so brezplačne. Plačil za Premium trenutno še ne sprejemamo. Pogoje plačila, odpovedi in odstopa od nakupa bomo objavili tukaj, preden bo nakup mogoč.</p>
+      <p>Osnovne vsebine so brezplačne in časovno neomejene. Premium stane 6,99 € na mesec, doživljenjski dostop pa 89 € v enkratnem znesku. Ceni sta končni.</p>
+      {!vklopljena && <p>Nakup trenutno še ni mogoč. Spodnja pravila začnejo veljati, ko ga omogočimo.</p>}
+      <h2>Plačilo in obnavljanje</h2>
+      <p>Plačilo varno izvede Stripe. Podatkov o plačilni kartici ne vidimo in ne hranimo. Premium se vsak mesec samodejno obnovi, dokler ga ne odpoveš. Doživljenjski dostop velja, dokler Carify deluje.</p>
+      <h2>Odpoved naročnine</h2>
+      <p>Naročnino lahko kadar koli odpoveš v aplikaciji: Jaz, Račun in zasebnost, Odpovej naročnino. Premium ti ostane do konca plačanega obdobja.</p>
+      <h2>Odstop od nakupa in vračilo</h2>
+      <p>Od nakupa lahko brez razloga odstopiš v 14 dneh. To storiš v aplikaciji pod Račun in zasebnost ali po e-pošti. Vrnemo ti celoten znesek, najpozneje v 14 dneh po prejemu zahteve in na enak način, kot je bilo plačano.</p>
       <h2>Vsebine</h2>
       <p>Posnetki, besedila in podoba Carifyja so zaščiteni. Uporabljaš jih lahko zase, ne smeš pa jih objavljati ali prodajati naprej.</p>
       <h2>Spremembe</h2>

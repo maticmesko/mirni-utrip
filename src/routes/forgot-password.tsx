@@ -31,7 +31,7 @@ function Pozabljeno() {
           <button type="submit" className="cf-gumb" disabled={dela}>{dela ? "Pošiljam …" : "Pošlji povezavo"}</button>
         </form>
       )}
-      <Link to="/auth" className="cf-tiho">Na prijavo</Link>
+      <Link to="/auth" className="cf-tiho">Nazaj na prijavo</Link>
     </Okvir>
   );
 }

@@ -26,7 +26,7 @@ Slovenska spletna aplikacija za umirjanje: meditacije, dihalne vaje, spanje, zvo
 - Uporabnike in podatke hrani Lovable Cloud. Dostop do vrstic omejujejo pravila v bazi.
 - Premium vsebine (`content_items.is_premium`) odpre doživljenjski paket, veljavna mesečna naročnina (`subscriptions.plan_type`, `status`, `expires_at`) ali vloga `admin` (`user_roles`). Pravilo je v `src/lib/access.ts`.
 - Posnetki so v zasebni shrambi `content-media`. Strežnik izda začasno povezavo šele po preverjanju dostopa.
-- Plačila še niso povezana. Predvideno je, da jih bo obdelal Stripe, stanje naročnine pa bodo posodabljala njegova obvestila (webhooki).
+- Plačila ureja Stripe (`src/lib/stripe.server.ts`, `placila.functions.ts`, obvestila na `/api/public/stripe`). Nakup se vklopi sam, ko sta nastavljeni skrivnosti `STRIPE_SECRET_KEY` in `STRIPE_WEBHOOK_SECRET`.
 - Urejanje paketov uporabnikov v `/admin` še ne obstaja.
 
 ## Preverjanje

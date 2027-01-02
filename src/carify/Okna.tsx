@@ -2,14 +2,14 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { baza } from "./podatki";
 
-function Okno({ naslov, onZapri, children }: { naslov: string; onZapri: () => void; children: ReactNode }) {
+export function Okno({ naslov, onZapri, children, cez }: { naslov: string; onZapri: () => void; children: ReactNode; cez?: boolean }) {
   useEffect(() => {
     const f = (e: KeyboardEvent) => e.key === "Escape" && onZapri();
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
   }, [onZapri]);
   return (
-    <div className="cf-okno" onClick={(e) => e.target === e.currentTarget && onZapri()}>
+    <div className={cez ? "cf-okno cf-cez" : "cf-okno"} onClick={(e) => e.target === e.currentTarget && onZapri()}>
       <div role="dialog" aria-modal="true" aria-label={naslov}>
         <h2>{naslov}</h2>
         {children}
@@ -55,11 +55,32 @@ export function Ocena({ userId, onKonec }: { userId: string; onKonec: () => void
           {[1, 2, 3, 4, 5].map((i) => <button key={i} type="button" role="radio" aria-checked={o === i} onClick={() => setO(i)}>{i}</button>)}
         </div>
         <textarea name="mnenje" maxLength={400} rows={3} aria-label="Mnenje" placeholder="Kaj ti je pomagalo? Kaj bi bilo lahko bolje?" />
-        <label className="cf-kljukica"><input type="checkbox" checked={objava} onChange={(e) => setObjava(e.target.checked)} /> Mnenje lahko objavite na strani Carify.</label>
+        <label className="cf-kljukica"><input type="checkbox" checked={objava} onChange={(e) => setObjava(e.target.checked)} /> Dovoljujem objavo svojega mnenja na spletni strani Carify.</label>
         {objava && <div className="cf-dva"><input name="ime" required maxLength={40} aria-label="Ime" placeholder="Ime" /><input name="kraj" maxLength={60} aria-label="Kraj" placeholder="Kraj" /></div>}
         <button type="submit" className="cf-gumb" disabled={dela}>Pošlji</button>
         <button type="button" className="cf-tiho" onClick={onKonec}>Ne zdaj</button>
       </form>
+    </Okno>
+  );
+}
+
+export type Vprasanje = { naslov: string; opis: string; gumb: string; beseda?: string; onDa: () => unknown };
+
+/** Potrditev nepovratnih dejanj. Pri najhujših je treba besedo še vpisati. */
+export function Potrdi({ v, onZapri, cez }: { v: Vprasanje; onZapri: () => void; cez?: boolean }) {
+  const [vpis, setVpis] = useState("");
+  const [dela, setDela] = useState(false);
+  const da = async () => {
+    setDela(true);
+    await v.onDa();
+    onZapri();
+  };
+  return (
+    <Okno naslov={v.naslov} onZapri={onZapri} cez={cez}>
+      <p>{v.opis}</p>
+      {v.beseda && <input value={vpis} onChange={(e) => setVpis(e.target.value)} aria-label={`Za potrditev vpiši ${v.beseda}`} placeholder={`Vpiši ${v.beseda}`} autoCapitalize="characters" autoComplete="off" style={{ marginBottom: 14 }} />}
+      <button type="button" className="cf-gumb" disabled={dela || (!!v.beseda && vpis.trim().toUpperCase() !== v.beseda)} onClick={() => void da()}>{dela ? "Trenutek …" : v.gumb}</button>
+      <button type="button" className="cf-tiho" onClick={onZapri} autoFocus>Ne zdaj</button>
     </Okno>
   );
 }

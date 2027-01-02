@@ -8,6 +8,11 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { NaloziVec } from "@/carify/admin/NaloziVec";
 import { MnenjaAdmin } from "@/carify/admin/MnenjaAdmin";
+import { ProgramiAdmin } from "@/carify/admin/ProgramiAdmin";
+import { PlacilaAdmin } from "@/carify/admin/PlacilaAdmin";
+import { KATEGORIJE, mapaZa } from "@/carify/admin/skupno";
+import { Potrdi, type Vprasanje } from "@/carify/Okna";
+import { categoryLabel, normalizeCategory } from "@/lib/content";
 import {
   Select,
   SelectContent,
@@ -64,11 +69,10 @@ type Item = {
   created_at: string;
 };
 
-const CATEGORIES = ["Meditacija", "Dihanje", "Spanje", "Zvoki", "Joga", "Raztezanje", "Afirmacije"];
 const DIFFICULTIES = ["Začetnik", "Srednji", "Napredni"];
 
 function AdminPage() {
-  const [tab, setTab] = useState<"content" | "upload" | "reviews">("content");
+  const [tab, setTab] = useState<"content" | "upload" | "programs" | "reviews" | "payments">("content");
   return (
     <div className="min-h-screen bg-background"><div className="mx-auto max-w-4xl px-5 pt-6 pb-10">
       <div className="flex items-center gap-3">
@@ -82,7 +86,7 @@ function AdminPage() {
       </div>
 
       <div className="mt-6 flex max-w-full overflow-x-auto rounded-full bg-card p-1 shadow-sm">
-        {(["content", "upload", "reviews"] as const).map((t) => (
+        {(["content", "upload", "programs", "reviews", "payments"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -90,13 +94,13 @@ function AdminPage() {
               tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground"
             }`}
           >
-            {{ content: "Vsebine", upload: "Naloži posnetke", reviews: "Mnenja" }[t]}
+            {{ content: "Vsebine", upload: "Naloži posnetke", programs: "Programi", reviews: "Mnenja", payments: "Plačila" }[t]}
           </button>
         ))}
       </div>
 
       <div className="mt-6">
-        {tab === "content" ? <ContentAdmin /> : tab === "upload" ? <NaloziVec /> : <MnenjaAdmin />}
+        {tab === "content" ? <ContentAdmin /> : tab === "upload" ? <NaloziVec /> : tab === "programs" ? <ProgramiAdmin /> : tab === "reviews" ? <MnenjaAdmin /> : <PlacilaAdmin />}
       </div>
     </div></div>
   );
@@ -109,6 +113,7 @@ function ContentAdmin() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Item | null>(null);
   const [openForm, setOpenForm] = useState(false);
+  const [vprasanje, setVprasanje] = useState<Vprasanje | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -126,7 +131,6 @@ function ContentAdmin() {
   }, []);
 
   const del = async (id: string, mediaPath: string | null, thumbPath: string | null) => {
-    if (!confirm("Izbriši vsebino?")) return;
     const paths = [mediaPath, thumbPath].filter((p): p is string => !!p && !p.startsWith("http"));
     if (paths.length) await supabase.storage.from("content-media").remove(paths);
     const { error } = await supabase.from("content_items").delete().eq("id", id);
@@ -178,7 +182,7 @@ function ContentAdmin() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">
-                {it.category} · {it.duration_minutes} min · {it.difficulty}
+                {categoryLabel(it.category)} · {it.duration_minutes} min · {it.difficulty}
               </p>
               <h4 className="truncate font-display text-sm font-bold">{it.title}</h4>
               <p className="truncate text-xs text-muted-foreground">
@@ -208,7 +212,7 @@ function ContentAdmin() {
               <Button
                 size="icon"
                 variant="ghost"
-                onClick={() => del(it.id, it.media_url, it.thumbnail_url)}
+                onClick={() => setVprasanje({ naslov: "Izbrišem vsebino?", opis: `»${it.title}« in njen posnetek bosta izbrisana. Povrniti ju ni mogoče.`, gumb: "Izbriši", onDa: () => del(it.id, it.media_url, it.thumbnail_url) })}
                 aria-label="Izbriši"
               >
                 <Trash2 className="h-4 w-4 text-destructive" />
@@ -221,6 +225,7 @@ function ContentAdmin() {
         )}
       </div>
 
+      {vprasanje && <Potrdi cez v={vprasanje} onZapri={() => setVprasanje(null)} />}
       <ContentForm
         open={openForm}
         onClose={() => setOpenForm(false)}
@@ -249,7 +254,7 @@ function ContentForm({
     () => ({
       title: "",
       description: "",
-      category: "Meditacija",
+      category: "meditacije",
       duration_minutes: 5,
       difficulty: "Začetnik",
       is_premium: false,
@@ -270,7 +275,7 @@ function ContentForm({
       setForm({
         title: item.title,
         description: item.description ?? "",
-        category: item.category,
+        category: normalizeCategory(item.category),
         duration_minutes: item.duration_minutes,
         difficulty: item.difficulty,
         is_premium: item.is_premium,
@@ -303,7 +308,7 @@ function ContentForm({
       let media_url = form.media_url;
       let thumbnail_url = form.thumbnail_url;
 
-      if (audio) media_url = await upload(audio, "audio");
+      if (audio) media_url = await upload(audio, mapaZa(audio));
       if (thumb) thumbnail_url = await upload(thumb, "thumbnails");
 
       const payload = {
@@ -369,9 +374,9 @@ function ContentForm({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CATEGORIES.map((c) => (
+                  {KATEGORIJE.map((c) => (
                     <SelectItem key={c} value={c}>
-                      {c}
+                      {categoryLabel(c)}
                     </SelectItem>
                   ))}
                 </SelectContent>

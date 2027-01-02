@@ -34,7 +34,7 @@ function NovoGeslo() {
   return (
     <Okvir naslov="Izberi novo geslo." opis={pripravljen ? undefined : "Preverjam povezavo. Če se nič ne zgodi, zahtevaj novo."}>
       <form onSubmit={poslji}>
-        <Polje oznaka="Novo geslo, vsaj 8 znakov" name="geslo" type="password" required minLength={8} autoComplete="new-password" />
+        <Polje oznaka="Novo geslo (najmanj 8 znakov)" name="geslo" type="password" required minLength={8} autoComplete="new-password" />
         <Polje oznaka="Ponovi geslo" name="ponovi" type="password" required minLength={8} autoComplete="new-password" />
         <button type="submit" className="cf-gumb" disabled={dela || !pripravljen}>Shrani geslo</button>
       </form>

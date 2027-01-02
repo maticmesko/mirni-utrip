@@ -1,4 +1,4 @@
-import { normalizeCategory, type ContentItem } from "@/lib/content";
+import { jeDihanje, jeOdprta, jeZapis, normalizeCategory, type ContentItem } from "@/lib/content";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Tabele in stolpci, dodani z migracijo za novo različico. */
@@ -18,6 +18,7 @@ export type Vsebina = ContentItem & {
   day_parts?: string[] | null;
   image_key?: string | null;
   breath_pattern?: number[] | null;
+  difficulty?: string | null;
 };
 export type Odgovori = { n: number; kd: number; dl: number; iz: number };
 export const PRAZNI: Odgovori = { n: 0, kd: 0, dl: 0, iz: 0 };
@@ -26,8 +27,8 @@ export const POTREBE = ["Manj stresa", "Boljši spanec", "Manj tesnobe", "Več e
 export const ANKETA: [string, string, string[]][] = [
   ["Kaj bi ti danes najbolj pomagalo?", "Izberi eno možnost. Pozneje jo lahko spremeniš.", POTREBE],
   ["Kdaj si najlažje vzameš čas?", "Takrat ti bo Carify predlagal vajo.", ["Zjutraj", "Čez dan", "Zvečer", "Ponoči, ko ne morem spati"]],
-  ["Koliko časa imaš na dan?", "Bolje vsak dan malo kot redko veliko.", ["5 minut", "10 minut", "20 minut ali več"]],
-  ["Kako dobro poznaš meditacijo?", "Vsak odgovor je pravi.", ["Šele začenjam", "Nekaj izkušenj že imam", "Meditiram redno"]],
+  ["Koliko časa imaš na dan?", "Tudi pet minut na dan je dober začetek.", ["5 minut", "10 minut", "20 minut ali več"]],
+  ["Koliko izkušenj imaš z meditacijo?", "Ni pomembno, koliko izkušenj imaš.", ["Šele začenjam", "Nekaj izkušenj že imam", "Meditiram redno"]],
 ];
 export const KLJUCI: (keyof Odgovori)[] = ["n", "kd", "dl", "iz"];
 export const KVADRANTI: [string, string][] = [["Vihar", "#E58A68"], ["Sonce", "#F3BE6C"], ["Megla", "#7BA3AB"], ["Gladina", "#82AE85"]];
@@ -48,46 +49,45 @@ const SLIKA: Record<string, string> = { meditacije: "gozd", spanje: "noc", zvoki
 const PRIVZETE: Record<string, number[]> = { meditacije: [0, 2], "dihalne-vaje": [2, 0], spanje: [1], zvoki: [1, 5], joga: [3], raztezanje: [0, 3], afirmacije: [5], programi: [0] };
 const PRIVZETI_DEL: Record<string, string[]> = { spanje: ["vecer", "noc"], zvoki: ["noc"], joga: ["zora"], afirmacije: ["zora"] };
 
-export const jeDihanje = (i: Vsebina) => i.media_type === "breathing" && (i.breath_pattern?.length ?? 0) >= 3;
-export const jeZapis = (i: Vsebina) => i.media_type === "text";
-/** Vaje, ki delujejo brez posnetka, in vsebine z naloženim posnetkom. */
-export const jePripravljena = (i: Vsebina) => jeDihanje(i) || jeZapis(i) || !!i.media_url?.trim();
+export { jeDihanje, jeZapis };
+export const jePripravljena = jeOdprta;
 export const potrebe = (i: Vsebina) => (i.needs?.length ? i.needs : (PRIVZETE[normalizeCategory(i.category)] ?? [0]));
 export const podnaslov = (i: Vsebina) => i.subtitle || PODNASLOV[normalizeCategory(i.category)] || i.category;
 export const opisVrstice = (i: Vsebina) => `${podnaslov(i)}, ${jePripravljena(i) ? i.duration_minutes + " min" : "kmalu"}`;
 export const slicica = (i: Vsebina, thumbs: Record<string, string> = {}) =>
   thumbs[i.id] ?? (jeDihanje(i) ? "" : `/carify/i_${i.image_key || SLIKA[normalizeCategory(i.category)] || "gozd"}.webp`);
 
-/** Točke za osebno priporočilo: potreba, del dneva, razpoložljiv čas in dostop. */
-function tocke(i: Vsebina, potreba: number, cas: Cas, dl: number, odprta: boolean, teza = 1) {
+const MEJA = [5, 10, Infinity];
+/** Točke za priporočilo: potreba, del dneva, razpoložljiv čas, izkušnje in dostop. Nepripravljene so vedno zadaj. */
+function tocke(i: Vsebina, potreba: number, cas: Cas, o: Odgovori, odprta: boolean) {
   const p = potrebe(i);
   const slug = normalizeCategory(i.category);
   const d = i.day_parts?.length ? i.day_parts : (PRIVZETI_DEL[slug] ?? ["dan", "vecer"]);
-  let t = p[0] === potreba ? 100 : p.includes(potreba) ? 80 : 0;
-  if (d.includes(cas)) t += (d.length === 1 ? 45 : 20) * teza;
-  if (i.duration_minutes <= [5, 10, 60][dl]!) t += 15;
-  if (cas === "noc" && slug === "spanje" && potreba !== 3 && potreba !== 4) t += 25;
+  let t = p[0] === potreba ? 100 : p.includes(potreba) ? 85 : 0;
+  // Neprimeren del dneva in predolga vaja odtehtata natančnejše ujemanje s ciljem.
+  t += d.includes(cas) ? (d.length === 1 ? 30 : 20) : -60;
+  if (i.duration_minutes > MEJA[o.dl]!) t -= 70;
+  if (d.includes(CASI[o.kd]!)) t += 8;
+  const zacetna = !i.difficulty || /^za[cč]et/i.test(i.difficulty);
+  if (o.iz === 0) t += zacetna ? 10 : -25;
+  if (o.iz === 2 && !zacetna) t += 12;
   if (slug === "zvoki" && cas !== "noc") t -= 25;
   if (!odprta) t -= 22;
-  if (!jePripravljena(i)) t -= 200;
+  if (!jePripravljena(i)) t -= 1000;
   return t;
 }
-export function razvrsti(v: Vsebina[], potreba: number, cas: Cas, dl: number, odprta: (i: Vsebina) => boolean, teza = 1) {
+export const CASI: Cas[] = ["zora", "dan", "vecer", "noc"];
+export function razvrsti(v: Vsebina[], potreba: number, cas: Cas, o: Odgovori, odprta: (i: Vsebina) => boolean) {
   return v
-    .map((i) => ({ i, t: tocke(i, potreba, cas, dl, odprta(i), teza) }))
+    .map((i) => ({ i, t: tocke(i, potreba, cas, o, odprta(i)) }))
     .sort((a, b) => b.t - a.t || a.i.title.localeCompare(b.i.title, "sl"))
     .map((x) => x.i);
 }
-export function trije(v: Vsebina[], o: Odgovori, odprta: (i: Vsebina) => boolean) {
-  const r: Vsebina[] = [];
-  for (const c of ["zora", "dan", "vecer"] as Cas[]) {
-    const x = razvrsti(v, o.n, c, o.dl, odprta, 2).find((i) => !r.includes(i) && normalizeCategory(i.category) !== "zvoki");
-    if (x) r.push(x);
-  }
-  return r;
-}
+/** Osebni načrt: tri vaje za izbrani čas in razpoložljive minute. */
+export const trije = (v: Vsebina[], o: Odgovori, odprta: (i: Vsebina) => boolean) => razvrsti(v, o.n, CASI[o.kd]!, o, odprta).slice(0, 3);
 export const povzetek = (o: Odgovori) =>
-  `Za ${POTREBE[o.n]!.toLowerCase()}, najraje ${["zjutraj", "čez dan", "zvečer", "ponoči"][o.kd]} in ${["v petih minutah", "v desetih minutah", "brez hitenja"][o.dl]}.`;
+  `Tvoj cilj: ${POTREBE[o.n]!.toLowerCase()}. Najraje vadiš ${["zjutraj", "čez dan", "zvečer", "ponoči"][o.kd]}, na voljo pa imaš ${["pet minut", "deset minut", "vsaj dvajset minut"][o.dl]}.`;
+export const dniZVajo = (n: number) => (n === 0 ? "Ta teden še ni opravljene vaje." : `Ta teden: ${n} ${["dan", "dneva", "dnevi", "dnevi"][n - 1] ?? "dni"} z vajo.`);
 
 export function delDneva(h = new Date().getHours()): Cas {
   return h < 5 || h >= 22 ? "noc" : h < 11 ? "zora" : h < 17 ? "dan" : "vecer";
@@ -105,11 +105,12 @@ export function lik(x: number, y: number, a: number, b: number, r: number) {
 export const kvadrant = (e: number) => (e >= 50 ? 2 : 0) + (e % 10 > 4 ? 1 : 0);
 
 const STISKA =
-  /samomor|samopoškod|ubi(ti|l|la)? (bi )?se|(bi|hočem|želim) (se )?ubi|noče[mš] (več )?žive|ne (želim|vidim) (več )?(živeti|smisla)|konča(ti|m)? (svoje )?življenje|si kaj naredi|(bi|hočem|želim) umre|najraje bi umrl|(reže?m|rezati|porezati) se|da me ne bi bilo/i;
+  /samomor|samopoškod|ubi(ti|l|la)? (bi )?se|(bi|hočem|želim) (se )?ubi|noče[mš] (več )?žive|ne (želim|vidim) (več )?(živeti|smisla)|konča(ti|m|l|la)? (s )?(svoj\w* |moj\w* )?življenj|(si|bom) kaj naredi|naredi(m|l|la|ti)? si (bom |bi )?kaj|vze(l|la|ti|mem)? si (bom |bi )?življenje|(bi|hočem|želim) umre|najraje bi umrl|(reže?m|rezati|porezati) se|da me ne bi bilo/i;
 export const jeStiska = (t: string) => STISKA.test(t);
 
 const KLJUC = "carify_odgovori";
-export type Shramba = { email?: string; odgovori?: Odgovori };
+export type IzbranPaket = "premium" | "dozivljenjsko";
+export type Shramba = { email?: string; odgovori?: Odgovori; paket?: IzbranPaket };
 export function preberi(): Shramba {
   try {
     return JSON.parse(window.localStorage.getItem(KLJUC) ?? "{}") as Shramba;
@@ -135,7 +136,7 @@ export function pocisti() {
 export function napakaPrijave(s: string) {
   if (/invalid login/i.test(s)) return "E-naslov ali geslo ni pravilno.";
   if (/not confirmed/i.test(s)) return "Najprej potrdi e-naslov. Povezavo smo ti poslali po e-pošti.";
-  if (/already registered/i.test(s)) return "Ta e-naslov že ima račun. Prijavi se.";
+  if (/already registered/i.test(s)) return "S tem e-poštnim naslovom že obstaja račun. Prijavi se.";
   if (/rate limit|too many|seconds/i.test(s)) return "Preveč poskusov zapored. Počakaj minuto in poskusi znova.";
   if (/password/i.test(s)) return "Geslo je prešibko ali že uporabljeno. Izberi daljše.";
   return "Nekaj se je zataknilo. Poskusi znova.";

@@ -1,19 +1,21 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { OzadjeSiroko, OzadjeTelefon } from "./pogledi/Ozadje";
 
 export type Prizor = "zora" | "vecer" | "noc" | "gozd" | "gora";
 
-export function useSirina(px: number) {
-  const [x, setX] = useState(() => typeof window !== "undefined" && window.innerWidth >= px);
-  useEffect(() => {
-    const m = window.matchMedia(`(min-width: ${px}px)`);
-    const f = () => setX(m.matches);
-    f();
-    m.addEventListener("change", f);
-    return () => m.removeEventListener("change", f);
-  }, [px]);
-  return x;
+/** Pri izrisu na strežniku je odgovor vedno »ne«, v brskalniku pa se takoj uskladi brez opozorila in utripa. */
+export function useMedij(pogoj: string) {
+  return useSyncExternalStore(
+    (f) => {
+      const m = window.matchMedia(pogoj);
+      m.addEventListener("change", f);
+      return () => m.removeEventListener("change", f);
+    },
+    () => window.matchMedia(pogoj).matches,
+    () => false,
+  );
 }
+export const useSirina = (px: number) => useMedij(`(min-width: ${px}px)`);
 
 /** Živo ozadje čez cel zaslon in stolpec z vsebino na sredini. */
 export function Ogrodje({ prizor, lega, children, siroko }: { prizor: Prizor; lega: [number, number, number, number]; children: ReactNode; siroko?: ReactNode }) {
