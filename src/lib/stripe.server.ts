@@ -113,14 +113,22 @@ export async function uskladiNakup(seja: Objekt) {
     return;
   }
   if (seja.payment_status !== "paid") return;
+  // Stara potrditvena povezava po vračilu denarja ne sme znova odpreti dostopa.
+  const pi = idOd(seja.payment_intent);
+  if (pi) {
+    const p = await stripe("GET", `payment_intents/${encodeURIComponent(pi)}`, { expand: { 0: "latest_charge" } });
+    if (p.latest_charge?.refunded) return;
+  }
   // Ob doživljenjskem nakupu se mesečna naročnina ne obnovi več.
   const prej = await vrstica(userId);
   if (prej?.plan_type === "premium_monthly" && prej.stripe_subscription_id) {
     await stripe("DELETE", `subscriptions/${encodeURIComponent(prej.stripe_subscription_id)}`).catch((e) => console.error("Stripe: stare naročnine ni bilo mogoče ustaviti", e));
   }
+  const kupljeno = new Date((seja.created as number) * 1000).toISOString();
+  const istiNakup = !!prej?.purchased_at && new Date(prej.purchased_at).getTime() === new Date(kupljeno).getTime();
   await shrani(userId, {
     plan_type: "lifetime", status: "active", expires_at: null, cancel_at_period_end: false, stripe_customer_id: idOd(seja.customer), stripe_subscription_id: null,
-    purchased_at: new Date((seja.created as number) * 1000).toISOString(), withdrawal_requested_at: null,
+    purchased_at: kupljeno, ...(istiNakup ? {} : { withdrawal_requested_at: null }),
   });
 }
 

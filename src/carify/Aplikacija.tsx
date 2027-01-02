@@ -426,9 +426,11 @@ export function Aplikacija() {
     if (error) toast.error("Povezave ni bilo mogoče poslati. Poskusi znova.");
     else toast.success("Povezavo za novo geslo smo ti poslali po e-pošti.");
   };
-  const odjava = async () => {
+  const odjava = async (izbrisan = false) => {
     p.close();
-    await supabase.auth.signOut();
+    // Izbrisanega računa strežnik ne pozna več, zato odjavimo samo to napravo.
+    const { error } = await supabase.auth.signOut(izbrisan ? { scope: "local" } : undefined);
+    if (error) await supabase.auth.signOut({ scope: "local" });
     qc.clear();
     void navigate({ to: "/", replace: true });
   };
@@ -490,7 +492,7 @@ export function Aplikacija() {
       window.history.replaceState(window.history.state, "", url.pathname);
       void potrdi({ data: { seja } }).then(async (r) => {
         await osveziDostop();
-        if (r.ok) toast.success("Hvala. Premium je odprt.");
+        if (r.ok) { toast.success("Hvala. Premium je odprt."); pojdi("danes"); }
         else toast(r.sporocilo);
       }).catch(() => toast("Plačilo še preverjamo. Dostop se bo odprl sam."));
     } else if (izbranPaket) pojdi("paketi");
@@ -550,7 +552,7 @@ export function Aplikacija() {
     ...(jaz.data?.profil.ai_consent_at ? [{ t: "Prekliči soglasje za Caro", m: "", go: () => setVprasanje({ naslov: "Prekličem soglasje za Caro?", opis: "Cara ne bo več prejemala tvojih sporočil. Trenutni pogovor se izbriše.", gumb: "Prekliči soglasje", onDa: () => preklici("ai_consent_at") }) }] : []),
     { t: "Izbriši račun", m: "", go: () => setVprasanje({
       naslov: "Izbrišem tvoj račun?", opis: "Izbrisani bodo račun, dnevnik, shranjene vaje in ocena, mesečna naročnina pa se takoj ustavi. Tega ni mogoče razveljaviti.", gumb: "Izbriši račun", beseda: "IZBRIŠI",
-      onDa: () => izvedi(() => izbris(), "Račun je izbrisan.", () => void odjava()),
+      onDa: () => izvedi(() => izbris(), "Račun je izbrisan.", () => void odjava(true)),
     }) },
     { t: "Odjava", m: "", go: () => void odjava() },
   ];
