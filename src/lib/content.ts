@@ -11,10 +11,21 @@ export type ContentItem = {
   media_type: string;
   media_url: string | null;
   thumbnail_url: string | null;
+  /** Ista vsebina v več glasovih in dolžinah; brez poti do datotek. */
+  izvedbe?: Izvedba[];
+  /** Izvedba, ki jo je uporabnik izbral. */
+  izvedba?: string;
 };
 
+export type Glas = "marjeta" | "matic";
+export type Dolzina = "kratka" | "srednja" | "dolga";
+export type Izvedba = { id: string; glas: Glas; dolzina: Dolzina; s: number };
+export const GLASOVI: [Glas, string][] = [["marjeta", "Marjeta"], ["matic", "Matic"]];
+export const DOLZINE: Dolzina[] = ["kratka", "srednja", "dolga"];
+export type KorakRutine = { naslov: string; namig: string | null; s: number; odmor: number; url: string };
+
 export const CONTENT_COLUMNS =
-  "id, title, description, category, duration_minutes, is_premium, is_featured, media_type, media_url, thumbnail_url, difficulty, subtitle, needs, day_parts, image_key, breath_pattern";
+  "id, title, description, category, duration_minutes, is_premium, is_featured, media_type, media_url, thumbnail_url, difficulty, subtitle, needs, day_parts, image_key, breath_pattern, breath_style";
 
 export type CategorySlug =
   | "meditacije"
@@ -75,6 +86,16 @@ export function categoryLabel(raw: string | null | undefined): string {
   return (CATEGORY_LABELS as Record<string, string>)[slug] ?? (raw ?? "");
 }
 
+/** Rutina: več kratkih posnetkov vaj, ki jih aplikacija predvaja po vrsti. */
+export const jeRutina = (i: Pick<ContentItem, "media_type">) => i.media_type === "routine";
+
+/** Izvedba, ki je najbližja želji: najprej glas, potem dolžina. */
+export function najblizja(izvedbe: Izvedba[], glas: Glas, dolzina: Dolzina): Izvedba | undefined {
+  const d = DOLZINE.indexOf(dolzina);
+  return [...izvedbe].sort((a, b) => Number(b.glas === glas) - Number(a.glas === glas)
+    || Math.abs(DOLZINE.indexOf(a.dolzina) - d) - Math.abs(DOLZINE.indexOf(b.dolzina) - d))[0];
+}
+
 export function isVideo(item: Pick<ContentItem, "media_type">) {
   return item.media_type === "video";
 }
@@ -102,6 +123,7 @@ export type KatalogVsebina = ContentItem & {
   day_parts?: string[] | null;
   image_key?: string | null;
   breath_pattern?: number[] | null;
+  breath_style?: string | null;
   /** Plačljiva dihalna vaja, katere vzorca uporabnik brez dostopa ne dobi. */
   zaklenjena_vaja?: boolean;
 };

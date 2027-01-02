@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canAccessContent, veljavnostPovezave } from "@/lib/access";
+import { jeRutina, type KorakRutine } from "@/lib/content";
 
 const BUCKET = "content-media";
 const THUMB_TTL_SECONDS = 24 * 60 * 60;
@@ -12,7 +13,7 @@ export type MediaUrlResult =
 
 export const getMediaUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ contentId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ contentId: z.string().uuid(), izvedba: z.string().uuid().optional() }).parse(input))
   .handler(async ({ data, context }): Promise<MediaUrlResult> => {
     const { supabase, userId } = context;
 
@@ -20,7 +21,7 @@ export const getMediaUrl = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: item, error } = await supabaseAdmin
       .from("content_items")
-      .select("id, is_premium, media_url, duration_minutes")
+      .select("id, is_premium, media_url, media_type, duration_minutes")
       .eq("id", data.contentId)
       .maybeSingle();
     if (error) {
@@ -47,10 +48,12 @@ export const getMediaUrl = createServerFn({ method: "POST" })
       }
     }
 
-    const path = item.media_url?.trim();
+    const { potPosnetka } = await import("@/lib/katalog.server");
+    const path = jeRutina(item) ? "" : await potPosnetka(item.id, item.media_url, data.izvedba);
     if (!path) return { ok: false, reason: "no_media" };
 
-    const ttl = veljavnostPovezave(item);
+    // Trajanje pri vsebini velja za najkrajšo izvedbo, zato daljšim podaljšamo veljavnost.
+    const ttl = veljavnostPovezave(data.izvedba ? { ...item, duration_minutes: Math.max(20, item.duration_minutes) } : item);
     // Admin lahko vpiše tudi zunanjo povezavo; te ne podpisujemo.
     if (/^https?:\/\//i.test(path)) {
       return { ok: true, url: path, expiresAt: Date.now() + ttl * 1000 };
@@ -108,4 +111,39 @@ export const getThumbnailUrls = createServerFn({ method: "GET" })
       });
     }
     return out;
+  });
+
+export type RutinaResult = { ok: true; koraki: KorakRutine[] } | { ok: false; reason: "premium" | "no_media" | "error" };
+
+/** Vaje ene rutine po vrsti, s podpisanimi povezavami. Dostop preverimo enako kot pri posnetkih. */
+export const getRutina = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((x: unknown) => z.object({ contentId: z.string().uuid() }).parse(x))
+  .handler(async ({ data, context }): Promise<RutinaResult> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: item, error } = await supabaseAdmin.from("content_items").select("id, is_premium, media_type").eq("id", data.contentId).maybeSingle();
+    if (error) return { ok: false, reason: "error" };
+    if (!item || !jeRutina(item)) return { ok: false, reason: "no_media" };
+    if (item.is_premium) {
+      const [{ data: sub }, { data: admin }] = await Promise.all([
+        context.supabase.from("subscriptions").select("plan_type, status, expires_at").eq("user_id", context.userId).maybeSingle(),
+        context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+      ]);
+      if (!canAccessContent(item, sub, admin === true)) return { ok: false, reason: "premium" };
+    }
+    const { data: vrste, error: e2 } = await supabaseAdmin.from("routine_steps")
+      .select("position, seconds, rest_seconds, exercises(title, cue, media_url)").eq("content_id", item.id).order("position");
+    if (e2) {
+      console.error("getRutina", e2);
+      return { ok: false, reason: "error" };
+    }
+    type Vrsta = { seconds: number; rest_seconds: number; exercises: { title: string; cue: string | null; media_url: string | null } | null };
+    const koraki = (vrste ?? []) as unknown as Vrsta[];
+    const poti = koraki.map((k) => k.exercises?.media_url?.trim() ?? "");
+    if (!poti.length || poti.some((p) => !p)) return { ok: false, reason: "no_media" };
+    const razlicne = [...new Set(poti)];
+    const { data: podpisi, error: e3 } = await supabaseAdmin.storage.from(BUCKET).createSignedUrls(razlicne, 3 * 3600);
+    const url = new Map(razlicne.map((p, i) => [p, podpisi?.[i]?.signedUrl ?? ""]));
+    if (e3 || [...url.values()].some((u) => !u)) return { ok: false, reason: "error" };
+    return { ok: true, koraki: koraki.map((k, i) => ({ naslov: k.exercises!.title, namig: k.exercises!.cue, s: k.seconds, odmor: k.rest_seconds, url: url.get(poti[i]!)! })) };
   });

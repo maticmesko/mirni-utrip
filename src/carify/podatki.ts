@@ -1,4 +1,4 @@
-import { jeDihanje, jeOdprta, jeZapis, normalizeCategory, type ContentItem } from "@/lib/content";
+import { jeDihanje, jeOdprta, jeRutina, jeZapis, normalizeCategory, type ContentItem, type Dolzina, type Glas } from "@/lib/content";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Tabele in stolpci, dodani z migracijo za novo različico. */
@@ -18,6 +18,7 @@ export type Vsebina = ContentItem & {
   day_parts?: string[] | null;
   image_key?: string | null;
   breath_pattern?: number[] | null;
+  breath_style?: string | null;
   zaklenjena_vaja?: boolean;
   difficulty?: string | null;
 };
@@ -50,11 +51,17 @@ const SLIKA: Record<string, string> = { meditacije: "gozd", spanje: "noc", zvoki
 const PRIVZETE: Record<string, number[]> = { meditacije: [0, 2], "dihalne-vaje": [2, 0], spanje: [1], zvoki: [1, 5], joga: [3], raztezanje: [0, 3], afirmacije: [5], programi: [0] };
 const PRIVZETI_DEL: Record<string, string[]> = { spanje: ["vecer", "noc"], zvoki: ["noc"], joga: ["zora"], afirmacije: ["zora"] };
 
-export { jeDihanje, jeZapis };
+export { jeDihanje, jeRutina, jeZapis };
 export const jePripravljena = jeOdprta;
 export const potrebe = (i: Vsebina) => (i.needs?.length ? i.needs : (PRIVZETE[normalizeCategory(i.category)] ?? [0]));
 export const podnaslov = (i: Vsebina) => i.subtitle || PODNASLOV[normalizeCategory(i.category)] || i.category;
-export const opisVrstice = (i: Vsebina) => `${podnaslov(i)}, ${jePripravljena(i) ? i.duration_minutes + " min" : "kmalu"}`;
+/** Trajanje; pri več dolžinah od najkrajše do najdaljše. */
+export function trajanjeBesedilo(i: Vsebina) {
+  const m = (i.izvedbe ?? []).map((x) => Math.max(1, Math.round(x.s / 60)));
+  const [a, b] = m.length ? [Math.min(...m), Math.max(...m)] : [i.duration_minutes, i.duration_minutes];
+  return a === b ? `${a} min` : `${a}–${b} min`;
+}
+export const opisVrstice = (i: Vsebina) => `${podnaslov(i)}, ${jePripravljena(i) ? trajanjeBesedilo(i) : "kmalu"}`;
 export const slicica = (i: Vsebina, thumbs: Record<string, string> = {}) =>
   thumbs[i.id] ?? (jeDihanje(i) ? "" : `/carify/i_${i.image_key || SLIKA[normalizeCategory(i.category)] || "gozd"}.webp`);
 
@@ -129,6 +136,23 @@ export function zapisi(x: Shramba) {
 export function pocisti() {
   try {
     window.localStorage.removeItem(KLJUC);
+  } catch {
+    /* zasebno okno */
+  }
+}
+const KLJUC_IZVEDBE = "carify_izvedba";
+/** Zadnja izbira glasu in dolžine; prvič sta izbrana Marjeta in srednja dolžina. */
+export function zeljenaIzvedba(): { glas: Glas; dolzina: Dolzina } {
+  const privzeta = { glas: "marjeta" as Glas, dolzina: "srednja" as Dolzina };
+  try {
+    return { ...privzeta, ...(JSON.parse(window.localStorage.getItem(KLJUC_IZVEDBE) ?? "{}") as object) };
+  } catch {
+    return privzeta;
+  }
+}
+export function zapomniIzvedbo(x: { glas: Glas; dolzina: Dolzina }) {
+  try {
+    window.localStorage.setItem(KLJUC_IZVEDBE, JSON.stringify(x));
   } catch {
     /* zasebno okno */
   }

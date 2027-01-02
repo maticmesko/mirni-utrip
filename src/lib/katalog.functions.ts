@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { hasActivePremium } from "@/lib/access";
 import type { JavnaMnenja } from "@/lib/mnenja.server";
-import { CONTENT_COLUMNS, hasRecording, normalizeCategory, zaKatalog, type ContentItem, type KatalogVsebina } from "@/lib/content";
+import { CONTENT_COLUMNS, hasRecording, jeRutina, normalizeCategory, zaKatalog, type ContentItem, type KatalogVsebina } from "@/lib/content";
 
 export type PrvaStranPodatki = {
   mnenja: JavnaMnenja; vsebine: KatalogVsebina[]; placila: boolean; izvor: string;
@@ -24,7 +24,7 @@ export const prvaStran = createServerFn({ method: "GET" }).handler(async (): Pro
     // Poti do datotek ostanejo na strežniku; brskalnik izve le, ali posnetek obstaja.
     izhod.vsebine = vse.map((i) => zaKatalog(i, false));
     const med = (i: ContentItem) => normalizeCategory(i.category) === "meditacije";
-    const v = vse.filter((i) => !i.is_premium && hasRecording(i) && i.media_type !== "video")
+    const v = vse.filter((i) => !i.is_premium && hasRecording(i) && i.media_type !== "video" && !jeRutina(i))
       .sort((a, b) => Number(med(b)) - Number(med(a)) || Number(b.is_featured) - Number(a.is_featured) || a.duration_minutes - b.duration_minutes)[0];
     if (v) {
       const pot = v.media_url!.trim();
@@ -45,12 +45,14 @@ export const javniKatalog = createServerFn({ method: "GET" }).handler(async (): 
 
 /** Povezava do posnetka za obiskovalca brez računa: samo za brezplačne vsebine. */
 export const javniPosnetek = createServerFn({ method: "POST" })
-  .inputValidator((x: unknown) => z.object({ contentId: z.string().uuid() }).parse(x))
+  .inputValidator((x: unknown) => z.object({ contentId: z.string().uuid(), izvedba: z.string().uuid().optional() }).parse(x))
   .handler(async ({ data }): Promise<{ ok: true; url: string } | { ok: false }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: i } = await supabaseAdmin.from("content_items").select("is_premium, media_url").eq("id", data.contentId).maybeSingle();
-    const pot = i?.media_url?.trim();
-    if (!i || i.is_premium || !pot) return { ok: false };
+    const { data: i } = await supabaseAdmin.from("content_items").select("is_premium, media_url, media_type").eq("id", data.contentId).maybeSingle();
+    if (!i || i.is_premium || jeRutina(i)) return { ok: false };
+    const { potPosnetka } = await import("@/lib/katalog.server");
+    const pot = await potPosnetka(data.contentId, i.media_url, data.izvedba);
+    if (!pot) return { ok: false };
     if (/^https?:\/\//i.test(pot)) return { ok: true, url: pot };
     const { data: p } = await supabaseAdmin.storage.from("content-media").createSignedUrl(pot, 6 * 3600);
     return p?.signedUrl ? { ok: true, url: p.signedUrl } : { ok: false };

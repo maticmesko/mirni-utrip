@@ -149,7 +149,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       fetchingRef.current = true;
       let res;
       try {
-        res = await fetchMediaUrl({ data: { contentId: item.id } });
+        res = await fetchMediaUrl({ data: { contentId: item.id, izvedba: item.izvedba } });
       } catch (e) {
         console.error("getMediaUrl", e);
         res = { ok: false as const, reason: "error" as const };
@@ -213,7 +213,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         void (async () => {
           let res;
           try {
-            res = await fetchMediaUrl({ data: { contentId: item.id } });
+            res = await fetchMediaUrl({ data: { contentId: item.id, izvedba: item.izvedba } });
           } catch {
             res = { ok: false as const, reason: "error" as const };
           }
@@ -226,7 +226,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
 
       if (!a) return;
-      if (trackRef.current?.id === item.id && a.src && !a.ended) {
+      if (trackRef.current?.id === item.id && trackRef.current.izvedba === item.izvedba && a.src && !a.ended) {
         setExpanded(true);
         if (a.paused) void a.play().catch(() => undefined);
         return;
@@ -514,7 +514,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!video || videoRetryRef.current >= 2) return;
     videoRetryRef.current++;
     const item = video.item;
-    void fetchMediaUrl({ data: { contentId: item.id } })
+    void fetchMediaUrl({ data: { contentId: item.id, izvedba: item.izvedba } })
       .then((res) => {
         if (res.ok) setVideo((v) => (v && v.item.id === item.id ? { item, url: res.url } : v));
       })

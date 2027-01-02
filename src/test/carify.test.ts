@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { dniZVajo, jeStiska, PRAZNI, razvrsti, trije, type Vsebina } from "@/carify/podatki";
+import { dniZVajo, jeStiska, PRAZNI, razvrsti, trajanjeBesedilo, trije, type Vsebina } from "@/carify/podatki";
 import { pripravljeni } from "@/carify/Programi";
-import { mapaZa, vrstaPosnetka } from "@/carify/admin/skupno";
-import { jeOdprta } from "@/lib/content";
+import { mapaZa, preberiKodo, vrstaPosnetka } from "@/carify/admin/skupno";
+import { delOb, potek, zacetekVaje } from "@/carify/potek";
+import { jeOdprta, najblizja, type Dolzina, type Glas, type Izvedba } from "@/lib/content";
 import { veljavenPodpis, vObrazec } from "@/lib/stripe.server";
 
 const v = (title: string, x: Partial<Vsebina> = {}): Vsebina => ({
@@ -76,5 +77,34 @@ describe("Stripe", () => {
     expect(await veljavenPodpis("{ }", `t=${t},v1=${s}`, "tajno", t * 1000)).toBe(false);
     expect(await veljavenPodpis("{}", `t=${t},v1=${s}`, "tajno", (t + 999) * 1000)).toBe(false);
     expect(await veljavenPodpis("{}", null, "tajno")).toBe(false);
+  });
+});
+
+describe("izvedbe, rutine in kode datotek", () => {
+  const iz = (glas: Glas, dolzina: Dolzina, s: number): Izvedba => ({ id: glas + dolzina, glas, dolzina, s });
+  const vse = [iz("marjeta", "kratka", 180), iz("marjeta", "dolga", 600), iz("matic", "srednja", 300)];
+  it("najprej upošteva glas, potem najbližjo dolžino", () => {
+    expect(najblizja(vse, "matic", "dolga")?.id).toBe("maticsrednja");
+    expect(najblizja(vse, "marjeta", "dolga")?.id).toBe("marjetadolga");
+    expect(najblizja([], "matic", "dolga")).toBeUndefined();
+  });
+  it("trajanje pokaže razpon dolžin", () => {
+    expect(trajanjeBesedilo(v("a", { izvedbe: vse }))).toBe("3–10 min");
+    expect(trajanjeBesedilo(v("a"))).toBe("5 min");
+  });
+  it("rutina ima pripravo, vaje in odmore brez odmora na koncu", () => {
+    const d = potek([{ s: 40, odmor: 10 }, { s: 40, odmor: 0 }, { s: 30, odmor: 10 }]);
+    expect(d.map((x) => x.tip)).toEqual(["priprava", "vaja", "odmor", "vaja", "vaja"]);
+    expect(delOb(d, 4.9)?.tip).toBe("priprava");
+    expect(delOb(d, 45)).toMatchObject({ tip: "odmor", i: 1 });
+    expect(zacetekVaje(d, 2)).toBe(95);
+    expect(delOb(d, 125)).toBeUndefined();
+  });
+  it("koda v imenu datoteke določi mesto", () => {
+    expect(preberiKodo("med-001_marjeta_kratka.mp3")).toEqual({ vrsta: "izvedba", koda: "med-001", glas: "marjeta", dolzina: "kratka" });
+    expect(preberiKodo("joga-05.mp4")).toEqual({ vrsta: "vaja", koda: "joga-05" });
+    expect(preberiKodo("zvok-014.mp3")).toEqual({ vrsta: "vsebina", koda: "zvok-014" });
+    expect(preberiKodo("Umiritev pred spanjem.mp3")).toBeNull();
+    expect(preberiKodo("med-001_nekdo_kratka.mp3")).toBeNull();
   });
 });

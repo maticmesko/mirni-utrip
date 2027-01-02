@@ -2,27 +2,32 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { javniPosnetek } from "@/lib/katalog.functions";
-import { jeDihanje, jeOdprta, jeZapis, normalizeCategory, type KatalogVsebina } from "@/lib/content";
-import { useDihanje, V478, type Vzorec } from "./dihanje";
+import { jeDihanje, jeOdprta, jeRutina, jeZapis, normalizeCategory, type KatalogVsebina } from "@/lib/content";
+import { navodilo, useDihanje, V478, type Vzorec } from "./dihanje";
 import { Logo } from "./Logo";
+import { slogDihanja } from "./DihanjeLik";
+import { IzbiraIzvedbe } from "./IzbiraIzvedbe";
 import { Okno } from "./Okna";
 import { Ogrodje } from "./Ogrodje";
 import { delDneva, min, opisVrstice, POTREBE, potrebe, PRAZNI, PREDVAJAJ, PREMOR, razvrsti, slicica } from "./podatki";
 import { Dihanje } from "./pogledi/Zasloni";
 
-const naVoljo = (i: KatalogVsebina) => !i.is_premium && jeOdprta(i) && !jeZapis(i) && i.media_type !== "video";
+const naVoljo = (i: KatalogVsebina) => !i.is_premium && jeOdprta(i) && !jeZapis(i) && i.media_type !== "video" && !jeRutina(i);
 
 /** Knjižnica brez računa: brezplačne vaje se odprejo takoj, račun ponudimo šele po vaji. */
 export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: KatalogVsebina[]; za?: number; vaja?: string; onIzbira: (x: { za?: number; vaja?: string }) => void }) {
   const vsebine = vse.filter(jeOdprta);
   const ustrezne = za === undefined ? [] : vsebine.filter((i) => potrebe(i).includes(za));
   const meditacije = vsebine.some((i) => normalizeCategory(i.category) === "meditacije");
-  const izbrana = vsebine.find((i) => i.id === vaja && naVoljo(i));
+  const odprta = vsebine.find((i) => i.id === vaja && naVoljo(i));
+  const [izvedba, setIzvedba] = useState<{ vaja: string; id: string } | null>(null);
+  const izbiraj = !!odprta && (odprta.izvedbe?.length ?? 0) > 1 && izvedba?.vaja !== odprta.id;
+  const izbrana = izbiraj ? undefined : odprta;
   const [konec, setKonec] = useState(false);
   const seznam = za === undefined
     ? [...vsebine].sort((a, b) => Number(naVoljo(b)) - Number(naVoljo(a)))
     : razvrsti(ustrezne.length ? ustrezne : vsebine, za, "dan", { ...PRAZNI, n: za, dl: 2 }, (i) => !i.is_premium);
-  const zapri = () => onIzbira({ za });
+  const zapri = () => { setIzvedba(null); onIzbira({ za }); };
   // Izbrani cilj naj bo viden tudi, ko je v vrsti daleč desno.
   useEffect(() => {
     document.querySelector(".cf-zetoni [aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest" });
@@ -33,7 +38,7 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
         {izbrana ? (
           jeDihanje(izbrana)
             ? <GostDihanje i={izbrana} onZapri={zapri} onKonec={() => setKonec(true)} />
-            : <GostZvok i={izbrana} onZapri={zapri} onKonec={() => setKonec(true)} />
+            : <GostZvok i={{ ...izbrana, izvedba: izvedba?.vaja === izbrana.id ? izvedba.id : undefined }} onZapri={zapri} onKonec={() => setKonec(true)} />
         ) : (
           <div className="sc cf-gost">
             <a href="/" aria-label="Carify, na prvo stran"><Logo sirina={112} /></a>
@@ -63,6 +68,7 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
             <a href="/auth" className="cf-tiho">Že imam račun</a>
           </div>
         )}
+        {izbiraj && odprta && <IzbiraIzvedbe key={odprta.id} i={odprta} onZapri={zapri} onIzbira={(x) => setIzvedba({ vaja: odprta.id, id: x.id })} />}
         {konec && (
           <Okno naslov="Vaja je končana." onZapri={() => { setKonec(false); zapri(); }}>
             <p>Z brezplačnim računom dobiš osebni načrt, dnevnik počutja in pregled opravljenih vaj.</p>
@@ -82,8 +88,8 @@ function GostDihanje({ i, onZapri, onKonec }: Del) {
   const x = i.breath_pattern;
   const vzorec: Vzorec = x && x.length >= 3 ? [x[0]!, x[1]!, x[2]!, x[3] ?? 0] : V478;
   const krogi = Math.max(1, Math.round((i.duration_minutes * 60) / vzorec.reduce((a, b) => a + b, 0)));
-  const br = useDihanje({ vzorec, krogi, naslov: i.title, opis: "Ko se trikotnik razpre, vdihni.", mirno: `Trajanje: ${i.duration_minutes} min.`, onKonec });
-  return <Dihanje v={{ ...br, cs: br.on ? "60px" : "17px", cl: br.on ? "-.04em" : "0", ustaviD: onZapri }} />;
+  const br = useDihanje({ vzorec, krogi, naslov: i.title, opis: navodilo(slogDihanja(i.breath_style)), mirno: `Trajanje: ${i.duration_minutes} min.`, onKonec });
+  return <Dihanje v={{ ...br, slog: slogDihanja(i.breath_style), cs: br.on ? "60px" : "17px", cl: br.on ? "-.04em" : "0", ustaviD: onZapri }} />;
 }
 
 function GostZvok({ i, onZapri, onKonec }: Del) {
@@ -95,9 +101,9 @@ function GostZvok({ i, onZapri, onKonec }: Del) {
   const [d, setD] = useState(i.duration_minutes * 60);
   useEffect(() => {
     let ziv = true;
-    posnetek({ data: { contentId: i.id } }).then((r) => { if (!ziv) return; if (r.ok) setUrl(r.url); else toast.error("Posnetka trenutno ni mogoče predvajati."); }).catch(() => ziv && toast.error("Posnetka trenutno ni mogoče predvajati."));
+    posnetek({ data: { contentId: i.id, izvedba: i.izvedba } }).then((r) => { if (!ziv) return; if (r.ok) setUrl(r.url); else toast.error("Posnetka trenutno ni mogoče predvajati."); }).catch(() => ziv && toast.error("Posnetka trenutno ni mogoče predvajati."));
     return () => { ziv = false; };
-  }, [i.id, posnetek]);
+  }, [i.id, i.izvedba, posnetek]);
   const preklopi = () => {
     if (!a.current || !url) return;
     if (igra) a.current.pause();

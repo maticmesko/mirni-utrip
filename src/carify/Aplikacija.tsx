@@ -12,14 +12,18 @@ import { vprasajCaro } from "@/lib/cara.functions";
 import { CARA_POZDRAV, CARA_STISKA } from "@/lib/cara-besedila";
 import { useContentItems } from "@/components/player/use-content";
 import { usePlayer, usePlayerTime, type SleepMode } from "@/components/player/PlayerProvider";
-import { normalizeCategory } from "@/lib/content";
+import { jeRutina, normalizeCategory, type KorakRutine } from "@/lib/content";
+import { getRutina } from "@/lib/media.functions";
 import { Ogrodje, useSirina, type Prizor } from "./Ogrodje";
 import { Ocena, Okno, Potrdi, Soglasje, type Vprasanje } from "./Okna";
 import { Program, useProgrami } from "./Programi";
 import { SirokaMreza } from "./pogledi/SirokaMreza";
 import * as Z from "./pogledi/Zasloni";
 import { BARVE, CUSTVA, POMOC } from "./custva";
-import { useDihanje, V478, type Vzorec } from "./dihanje";
+import { slogDihanja } from "./DihanjeLik";
+import { IzbiraIzvedbe } from "./IzbiraIzvedbe";
+import { Rutina } from "./Rutina";
+import { navodilo, useDihanje, V478, type Vzorec } from "./dihanje";
 import {
   baza, CRTA, delDneva, jeDihanje, jePripravljena, jeStiska, jeZapis, KREM, kvadrant, KVADRANTI, lik, min, dniZVajo, opisVrstice, pil, pocisti, podnaslov,
   POTREBE, potrebe, PRAZNI, PREDVAJAJ, preberi, PREMOR, razvrsti, SKUPINE, slicica, TINTA, veliko, zapisi, type Cas, type Odgovori, type Vsebina,
@@ -144,7 +148,22 @@ export function Aplikacija() {
   const [programId, setProgramId] = useState("");
   const cakajoce = useRef("");
 
+  const [izbira, setIzbira] = useState<Vsebina | null>(null);
+  const [rutina, setRutina] = useState<{ i: Vsebina; koraki: KorakRutine[] } | null>(null);
+  const beriRutino = useServerFn(getRutina);
+
   const ura: Cas = delDneva();
+  const predvajaj = (i: Vsebina) => {
+    p.open(i);
+    if (i.media_type !== "video") p.setExpanded(true);
+  };
+  const odpriRutino = async (i: Vsebina) => {
+    if (p.status === "playing") p.toggle();
+    const r = await beriRutino({ data: { contentId: i.id } }).catch(() => ({ ok: false as const, reason: "error" as const }));
+    if (r.ok) setRutina({ i, koraki: r.koraki });
+    else if (r.reason === "premium") pojdi("paketi");
+    else toast.error("Rutine ni bilo mogoče naložiti. Poskusi znova.");
+  };
   const odpri = (i: Vsebina) => {
     if (!p.canAccess(i)) return pojdi("paketi");
     if (jeDihanje(i)) {
@@ -156,8 +175,9 @@ export function Aplikacija() {
       return pojdi("custva");
     }
     if (!jePripravljena(i)) return void toast("Ta posnetek še pripravljamo.");
-    p.open(i);
-    if (i.media_type !== "video") p.setExpanded(true);
+    if (jeRutina(i)) return void odpriRutino(i);
+    if ((i.izvedbe?.length ?? 0) > 1) return setIzbira(i);
+    predvajaj(i.izvedbe?.length ? { ...i, izvedba: i.izvedbe[0]!.id } : i);
   };
   const vrstica = (i: Vsebina, j: number) => {
     const lock = !p.canAccess(i);
@@ -179,7 +199,7 @@ export function Aplikacija() {
   const krog = vzorec.reduce((a, b) => a + b, 0);
   const krogi = Math.max(1, Math.round(((vajaD?.duration_minutes ?? 4) * 60) / krog));
   const br = useDihanje({
-    vzorec, krogi, naslov: vajaD?.title ?? "Dihanje 4-7-8", opis: "Ko se trikotnik razpre, vdihni.",
+    vzorec, krogi, naslov: vajaD?.title ?? "Dihanje 4-7-8", opis: navodilo(slogDihanja(vajaD?.breath_style)),
     mirno: `Trajanje: ${vajaD?.duration_minutes ?? 4} min.`,
     onKonec: () => {
       if (vajaD && id) {
@@ -565,7 +585,7 @@ export function Aplikacija() {
   const nav = !p.expanded && (["danes", "knjiznica", "pregled", "jaz"].includes(zaslon) || (zaslon === "cara" && !premium));
   const v = {
     ...custva, ...pregled, ...danes, ...profil, ...paketi, ...br, ...pogovor,
-    brisi: pogovor.brisi, cs: br.on ? "60px" : "17px", cl: br.on ? "-.04em" : "0", ustaviD: na("danes"),
+    slog: slogDihanja(vajaD?.breath_style), brisi: pogovor.brisi, cs: br.on ? "60px" : "17px", cl: br.on ? "-.04em" : "0", ustaviD: na("danes"),
     go: { danes: na("danes"), knjiznica: na("knjiznica"), pregled: na("pregled"), jaz: na("jaz"), paketi: na("paketi"), ai: na("cara"), dnevnik: () => { setE(-1); pojdi("custva"); } },
     nav, navS: ["danes", "knjiznica", "pregled"].includes(zaslon), c4: zaslon === "cara" ? "page" : undefined,
     ...Object.fromEntries((["danes", "knjiznica", "pregled", "jaz"] as Zaslon[]).flatMap((z, i) => { const on = zaslon === z; return [["c" + i, on ? "page" : undefined], ["o" + i, on ? 1 : 0.78], ["d" + i, on ? 1 : 0]]; })),
@@ -638,6 +658,16 @@ export function Aplikacija() {
         <Soglasje naslov="Preden začneva." gumb="Strinjam se" onDa={() => void privoli("ai_consent_at")} onNe={() => { cakajoce.current = ""; setOkno(null); }}>
           Cara je umetna inteligenca. Tvoja sporočila obdela zunanji ponudnik umetne inteligence, v Carifyju pa jih ne shranjujemo. Ne piši imen, naslovov in drugih podatkov, po katerih bi te lahko prepoznali. Cara ni terapevtka in se lahko zmoti.
         </Soglasje>
+      )}
+      {izbira && <IzbiraIzvedbe key={izbira.id} i={izbira} onZapri={() => setIzbira(null)} onIzbira={(x) => { setIzbira(null); predvajaj({ ...izbira, izvedba: x.id }); }} />}
+      {rutina && (
+        <Rutina naslov={rutina.i.title} koraki={rutina.koraki} onZapri={() => setRutina(null)} onKonec={() => {
+          if (id) void supabase.from("completed_sessions").insert({ user_id: id, content_id: rutina.i.id }).then(() => qc.invalidateQueries({ queryKey: ["cf-opravljene"] }));
+          setRutina(null);
+          toast.success("Kako se počutiš po vaji?");
+          setE(-1);
+          pojdi("custva");
+        }} />
       )}
       {vprasanje && <Potrdi v={vprasanje} onZapri={() => setVprasanje(null)} />}
       {okno === "programi" && (

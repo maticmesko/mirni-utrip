@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import type { SlogDihanja } from "./DihanjeLik";
 import { useMedij } from "./Ogrodje";
 
 /** Vzorec: vdih, zadrževanje, izdih, premor (v sekundah). */
 export type Vzorec = [number, number, number, number];
 export const V478: Vzorec = [4, 7, 8, 0];
+export const navodilo = (s: SlogDihanja) => ({
+  trikotnik: "Ko se trikotnik razpre, vdihni.", kvadrat: "Sledi piki. Vsaka stranica je en korak.", obris: "Sledi piki okoli trikotnika.",
+  krog: "Ko krog raste, vdihni.", gugalnica: "Ko se kroglica odkotali v desno, vdihni.", preliv: "Ko svetloba raste, vdihni.",
+})[s];
 
 // g: odprti razmiki med plastmi, d: zamiki odpiranja po plasteh v sekundah
 const ODPRTO: { g: number[]; d?: number[] }[] = [
@@ -103,7 +108,14 @@ export function useDihanje({ vzorec, krogi, naslov, opis, mirno, onKonec }: Nast
     slog["z" + i] = `scale(${x.toFixed(4)})`;
     slog["zt" + i] = `transform ${(T - z).toFixed(2)}s ${KR} ${z.toFixed(2)}s`;
   });
+  // Del poti (od 0 do 1), ki ga črta prepotuje v posamezni fazi; faze brez trajanja poti ne dobijo.
+  const delov = vzorec.filter((x) => x > 0).length;
+  const delezi = vzorec.map((_, i): [number, number] => {
+    const prej = vzorec.slice(0, i).filter((x) => x > 0).length;
+    return [prej / delov, (prej + (vzorec[i]! > 0 ? 1 : 0)) / delov];
+  });
   return {
+    lik: { on, faza: on ? faza : 0, cikel, T, odprt: miren ? false : odprt, miren, delezi },
     on,
     word: on ? ["Vdihni", "Zadrži", "Izdihni", "Zadrži"][faza]! : naslov,
     count: on ? String(meje[faza]! - c) : opis,
