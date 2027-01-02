@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { javniPosnetek } from "@/lib/katalog.functions";
-import { jeDihanje, jeOdprta, jeRutina, jeZapis, normalizeCategory, type KatalogVsebina } from "@/lib/content";
+import { isSound, jeDihanje, jeOdprta, jeRutina, jeZapis, normalizeCategory, type KatalogVsebina } from "@/lib/content";
 import { navodilo, useDihanje, V478, type Vzorec } from "./dihanje";
 import { Logo } from "./Logo";
 import { slogDihanja } from "./DihanjeLik";
-import { IzbiraIzvedbe } from "./IzbiraIzvedbe";
+import { IzbiraIzvedbe, IzbiraTrajanja } from "./IzbiraIzvedbe";
 import { Okno } from "./Okna";
 import { Ogrodje } from "./Ogrodje";
 import { delDneva, min, opisVrstice, POTREBE, potrebe, PRAZNI, PREDVAJAJ, PREMOR, razvrsti, slicica } from "./podatki";
@@ -21,7 +21,7 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
   const meditacije = vsebine.some((i) => normalizeCategory(i.category) === "meditacije");
   const odprta = vsebine.find((i) => i.id === vaja && naVoljo(i));
   const [izvedba, setIzvedba] = useState<{ vaja: string; id: string } | null>(null);
-  const izbiraj = !!odprta && (odprta.izvedbe?.length ?? 0) > 1 && izvedba?.vaja !== odprta.id;
+  const izbiraj = !!odprta && ((odprta.izvedbe?.length ?? 0) > 1 || isSound(odprta)) && izvedba?.vaja !== odprta.id;
   const izbrana = izbiraj ? undefined : odprta;
   const [konec, setKonec] = useState(false);
   const seznam = za === undefined
@@ -38,7 +38,7 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
         {izbrana ? (
           jeDihanje(izbrana)
             ? <GostDihanje i={izbrana} onZapri={zapri} onKonec={() => setKonec(true)} />
-            : <GostZvok i={{ ...izbrana, izvedba: izvedba?.vaja === izbrana.id ? izvedba.id : undefined }} onZapri={zapri} onKonec={() => setKonec(true)} />
+            : <GostZvok i={{ ...izbrana, izvedba: izvedba?.vaja === izbrana.id && !isSound(izbrana) ? izvedba.id : undefined }} minute={isSound(izbrana) ? Number(izvedba?.id ?? 0) : undefined} onZapri={zapri} onKonec={() => setKonec(true)} />
         ) : (
           <div className="sc cf-gost">
             <a href="/" aria-label="Carify, na prvo stran"><Logo sirina={112} /></a>
@@ -68,7 +68,8 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
             <a href="/auth" className="cf-tiho">Že imam račun</a>
           </div>
         )}
-        {izbiraj && odprta && <IzbiraIzvedbe key={odprta.id} i={odprta} onZapri={zapri} onIzbira={(x) => setIzvedba({ vaja: odprta.id, id: x.id })} />}
+        {izbiraj && odprta && isSound(odprta) && <IzbiraTrajanja key={odprta.id} i={odprta} onZapri={zapri} onIzbira={(m) => setIzvedba({ vaja: odprta.id, id: String(m) })} />}
+        {izbiraj && odprta && !isSound(odprta) && <IzbiraIzvedbe key={odprta.id} i={odprta} onZapri={zapri} onIzbira={(x) => setIzvedba({ vaja: odprta.id, id: x.id })} />}
         {konec && (
           <Okno naslov="Vaja je končana." onZapri={() => { setKonec(false); zapri(); }}>
             <p>Z brezplačnim računom dobiš osebni načrt, dnevnik počutja in pregled opravljenih vaj.</p>
@@ -92,7 +93,10 @@ function GostDihanje({ i, onZapri, onKonec }: Del) {
   return <Dihanje v={{ ...br, slog: slogDihanja(i.breath_style), cs: br.on ? "60px" : "17px", cl: br.on ? "-.04em" : "0", ustaviD: onZapri }} />;
 }
 
-function GostZvok({ i, onZapri, onKonec }: Del) {
+/** Pri zvokih je minute izbrano trajanje (0 pomeni brez konca), posnetek pa se vmes ponavlja. */
+function GostZvok({ i, minute, onZapri, onKonec }: Del & { minute?: number }) {
+  const zvok = minute !== undefined;
+  const igrano = useRef({ zadnji: 0, vse: 0 });
   const posnetek = useServerFn(javniPosnetek);
   const a = useRef<HTMLAudioElement>(null);
   const [url, setUrl] = useState("");
@@ -114,8 +118,15 @@ function GostZvok({ i, onZapri, onKonec }: Del) {
       <button type="button" className="cf-nazaj" onClick={onZapri}>Zapri</button>
       <h1>{i.title}</h1>
       <p>{opisVrstice(i)}</p>
-      {url && <audio ref={a} src={url} autoPlay onPlay={() => setIgra(true)} onPause={() => setIgra(false)} onEnded={onKonec} onTimeUpdate={(e) => setT(e.currentTarget.currentTime)} onDurationChange={(e) => Number.isFinite(e.currentTarget.duration) && setD(e.currentTarget.duration)} />}
-      <input type="range" className="rg" aria-label="Položaj v posnetku" min={0} max={Math.max(1, Math.round(d))} value={Math.round(t)} onChange={(e) => { if (a.current) a.current.currentTime = Number(e.target.value); }} style={{ "--t": `linear-gradient(to right,#FFE3B8 ${(t / Math.max(1, d)) * 100}%,rgba(255,255,255,.3) 0)`, "--k": "#FFE3B8" } as CSSProperties} />
+      {url && <audio ref={a} src={url} autoPlay onPlay={() => setIgra(true)} onPause={() => setIgra(false)} onEnded={onKonec} loop={zvok} onTimeUpdate={(e) => {
+        const c = e.currentTarget.currentTime;
+        const o = igrano.current;
+        if (c > o.zadnji && c - o.zadnji < 2) o.vse += c - o.zadnji;
+        o.zadnji = c;
+        setT(minute ? o.vse : c);
+        if (minute && o.vse >= minute * 60) { e.currentTarget.pause(); o.vse = 0; onKonec(); }
+      }} onDurationChange={(e) => Number.isFinite(e.currentTarget.duration) && setD(minute ? minute * 60 : e.currentTarget.duration)} />}
+      <input type="range" className="rg" aria-label="Položaj v posnetku" min={0} max={Math.max(1, Math.round(d))} value={Math.round(t)} onChange={(e) => { if (a.current && !minute) a.current.currentTime = Number(e.target.value); }} style={{ "--t": `linear-gradient(to right,#FFE3B8 ${(t / Math.max(1, d)) * 100}%,rgba(255,255,255,.3) 0)`, "--k": "#FFE3B8" } as CSSProperties} />
       <div><span>{min(t)}</span><span>{min(Math.max(0, d - t))}</span></div>
       <button type="button" className="cf-igraj" disabled={!url} onClick={preklopi} aria-label={igra ? "Ustavi" : "Predvajaj"}><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={igra ? PREMOR : PREDVAJAJ} /></svg></button>
     </div>

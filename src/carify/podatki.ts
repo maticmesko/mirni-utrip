@@ -1,4 +1,4 @@
-import { jeDihanje, jeOdprta, jeRutina, jeZapis, normalizeCategory, type ContentItem, type Dolzina, type Glas } from "@/lib/content";
+import { isSound, jeDihanje, jeOdprta, jeRutina, jeZapis, normalizeCategory, type ContentItem, type Dolzina, type Glas } from "@/lib/content";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Tabele in stolpci, dodani z migracijo za novo različico. */
@@ -61,7 +61,7 @@ export function trajanjeBesedilo(i: Vsebina) {
   const [a, b] = m.length ? [Math.min(...m), Math.max(...m)] : [i.duration_minutes, i.duration_minutes];
   return a === b ? `${a} min` : `${a}–${b} min`;
 }
-export const opisVrstice = (i: Vsebina) => `${podnaslov(i)}, ${jePripravljena(i) ? trajanjeBesedilo(i) : "kmalu"}`;
+export const opisVrstice = (i: Vsebina) => isSound(i) ? (jePripravljena(i) ? podnaslov(i) : `${podnaslov(i)}, kmalu`) : `${podnaslov(i)}, ${jePripravljena(i) ? trajanjeBesedilo(i) : "kmalu"}`;
 export const slicica = (i: Vsebina, thumbs: Record<string, string> = {}) =>
   thumbs[i.id] ?? (jeDihanje(i) ? "" : `/carify/i_${i.image_key || SLIKA[normalizeCategory(i.category)] || "gozd"}.webp`);
 
@@ -153,6 +153,24 @@ export function zeljenaIzvedba(): { glas: Glas; dolzina: Dolzina } {
 export function zapomniIzvedbo(x: { glas: Glas; dolzina: Dolzina }) {
   try {
     window.localStorage.setItem(KLJUC_IZVEDBE, JSON.stringify(x));
+  } catch {
+    /* zasebno okno */
+  }
+}
+/** Zvok se ponavlja, dokler ne poteče izbrani čas; 0 pomeni brez konca. */
+export const TRAJANJA_ZVOKA = [5, 10, 20, 0];
+const KLJUC_ZVOKA = "carify_zvok_minute";
+export function zeljeneMinute(): number {
+  try {
+    const x = window.localStorage.getItem(KLJUC_ZVOKA);
+    return x !== null && TRAJANJA_ZVOKA.includes(Number(x)) ? Number(x) : 10;
+  } catch {
+    return 10;
+  }
+}
+export function zapomniMinute(m: number) {
+  try {
+    window.localStorage.setItem(KLJUC_ZVOKA, String(m));
   } catch {
     /* zasebno okno */
   }

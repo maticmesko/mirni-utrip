@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DOLZINE, GLASOVI, najblizja, type Izvedba } from "@/lib/content";
 import { Okno } from "./Okna";
-import { zapomniIzvedbo, zeljenaIzvedba, type Vsebina } from "./podatki";
+import { TRAJANJA_ZVOKA, zapomniIzvedbo, zapomniMinute, zeljenaIzvedba, zeljeneMinute, type Vsebina } from "./podatki";
 
 const minute = (s: number) => `${Math.max(1, Math.round(s / 60))} min`;
 
@@ -27,6 +27,21 @@ export function IzbiraIzvedbe({ i, onIzbira, onZapri }: { i: Vsebina; onIzbira: 
         </fieldset>
       )}
       <button type="button" className="cf-gumb" autoFocus onClick={() => { zapomniIzvedbo({ glas: izbrana.glas, dolzina: izbrana.dolzina }); onIzbira(izbrana); }}>Začni</button>
+      <button type="button" className="cf-tiho" onClick={onZapri}>Zapri</button>
+    </Okno>
+  );
+}
+
+/** Zvok nima glasu: izbereš le, kako dolgo naj igra. */
+export function IzbiraTrajanja({ i, onIzbira, onZapri }: { i: Vsebina; onIzbira: (minute: number) => void; onZapri: () => void }) {
+  const [m, setM] = useState(zeljeneMinute);
+  return (
+    <Okno naslov={i.title} onZapri={onZapri}>
+      {i.description && <p>{i.description}</p>}
+      <fieldset className="cf-izb"><legend>Kako dolgo naj igra?</legend>
+        {TRAJANJA_ZVOKA.map((x) => <button key={x} type="button" aria-pressed={m === x} onClick={() => setM(x)}>{x ? `${x} min` : "Ves čas"}</button>)}
+      </fieldset>
+      <button type="button" className="cf-gumb" autoFocus onClick={() => { zapomniMinute(m); onIzbira(m); }}>Začni</button>
       <button type="button" className="cf-tiho" onClick={onZapri}>Zapri</button>
     </Okno>
   );

@@ -53,7 +53,7 @@ export const getMediaUrl = createServerFn({ method: "POST" })
     if (!path) return { ok: false, reason: "no_media" };
 
     // Trajanje pri vsebini velja za najkrajšo izvedbo, zato daljšim podaljšamo veljavnost.
-    const ttl = veljavnostPovezave(data.izvedba ? { ...item, duration_minutes: Math.max(20, item.duration_minutes) } : item);
+    const ttl = veljavnostPovezave(data.izvedba || item.media_type === "sound" ? { ...item, duration_minutes: Math.max(25, item.duration_minutes) } : item);
     // Admin lahko vpiše tudi zunanjo povezavo; te ne podpisujemo.
     if (/^https?:\/\//i.test(path)) {
       return { ok: true, url: path, expiresAt: Date.now() + ttl * 1000 };

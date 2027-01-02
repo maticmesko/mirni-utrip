@@ -417,17 +417,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     };
   }, [loadAndPlay, markCompleted]);
 
-  // --- časovnik za spanje (minute) ---
+  // --- časovnik za spanje (minute); med premorom stoji ---
   useEffect(() => {
     if (typeof sleep !== "number") return;
-    const id = window.setInterval(() => {
+    let prej = Date.now();
+    const korak = () => {
       const a = audioRef.current;
+      const zdaj = Date.now();
+      if (a?.paused && sleepEndsAtRef.current != null) sleepEndsAtRef.current += zdaj - prej;
+      prej = zdaj;
       const endsAt = sleepEndsAtRef.current;
       if (!a || endsAt == null) return;
       const left = (endsAt - Date.now()) / 1000;
       if (left <= 0) {
         a.pause();
         a.volume = 1;
+        markCompleted();
         sleepRef.current = null;
         sleepEndsAtRef.current = null;
         setSleepState(null);
@@ -436,9 +441,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
       a.volume = left < FADE_SECONDS ? Math.max(0, left / FADE_SECONDS) : 1;
       setSleepRemaining(Math.ceil(left));
-    }, 250);
-    return () => window.clearInterval(id);
-  }, [sleep]);
+    };
+    const id = window.setInterval(korak, 250);
+    // Na zaklenjenem telefonu časovniki zastanejo, dogodki zvoka pa tečejo naprej.
+    const zvok = audioRef.current;
+    zvok?.addEventListener("timeupdate", korak);
+    return () => {
+      window.clearInterval(id);
+      zvok?.removeEventListener("timeupdate", korak);
+    };
+  }, [sleep, markCompleted]);
 
   // --- Media Session (zaklenjen zaslon) ---
   const artwork = track ? thumbs[track.id] : undefined;

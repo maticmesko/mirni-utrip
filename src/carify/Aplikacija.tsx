@@ -12,7 +12,7 @@ import { vprasajCaro } from "@/lib/cara.functions";
 import { CARA_POZDRAV, CARA_STISKA } from "@/lib/cara-besedila";
 import { useContentItems } from "@/components/player/use-content";
 import { usePlayer, usePlayerTime, type SleepMode } from "@/components/player/PlayerProvider";
-import { jeRutina, normalizeCategory, type KorakRutine } from "@/lib/content";
+import { isSound, jeRutina, normalizeCategory, type KorakRutine } from "@/lib/content";
 import { getRutina } from "@/lib/media.functions";
 import { Ogrodje, useSirina, type Prizor } from "./Ogrodje";
 import { Ocena, Okno, Potrdi, Soglasje, type Vprasanje } from "./Okna";
@@ -21,7 +21,7 @@ import { SirokaMreza } from "./pogledi/SirokaMreza";
 import * as Z from "./pogledi/Zasloni";
 import { BARVE, CUSTVA, POMOC } from "./custva";
 import { slogDihanja } from "./DihanjeLik";
-import { IzbiraIzvedbe } from "./IzbiraIzvedbe";
+import { IzbiraIzvedbe, IzbiraTrajanja } from "./IzbiraIzvedbe";
 import { Rutina } from "./Rutina";
 import { navodilo, useDihanje, V478, type Vzorec } from "./dihanje";
 import {
@@ -149,6 +149,7 @@ export function Aplikacija() {
   const cakajoce = useRef("");
 
   const [izbira, setIzbira] = useState<Vsebina | null>(null);
+  const [zvokMin, setZvokMin] = useState(0);
   const [rutina, setRutina] = useState<{ i: Vsebina; koraki: KorakRutine[] } | null>(null);
   const beriRutino = useServerFn(getRutina);
 
@@ -176,7 +177,7 @@ export function Aplikacija() {
     }
     if (!jePripravljena(i)) return void toast("Ta posnetek še pripravljamo.");
     if (jeRutina(i)) return void odpriRutino(i);
-    if ((i.izvedbe?.length ?? 0) > 1) return setIzbira(i);
+    if (isSound(i) || (i.izvedbe?.length ?? 0) > 1) return setIzbira(i);
     predvajaj(i.izvedbe?.length ? { ...i, izvedba: i.izvedbe[0]!.id } : i);
   };
   const vrstica = (i: Vsebina, j: number) => {
@@ -405,10 +406,13 @@ export function Aplikacija() {
     if (error) return void toast.error("Ni uspelo. Poskusi znova.");
     void qc.invalidateQueries({ queryKey: ["cf-priljubljene"] });
   };
+  // Zvok se ponavlja, zato črta kaže izbrani čas in ne dolžine datoteke.
+  const zvokS = tr && isSound(tr) && zvokMin && p.sleep === zvokMin && cas.sleepRemaining != null ? { vse: zvokMin * 60, t: zvokMin * 60 - cas.sleepRemaining } : null;
+  const potek = zvokS ?? { vse: cas.duration, t: cas.time };
   const predvajalnik = {
     go: { danes: () => p.setExpanded(false) },
-    pT: tr?.title ?? "", pMax: Math.max(1, Math.floor(cas.duration)), t: Math.floor(cas.time), pc: cas.duration ? ((cas.time / cas.duration) * 100).toFixed(1) : "0",
-    now: min(cas.time), left: cas.duration ? "−" + min(cas.duration - cas.time) : "–:–", seek: (x: ChangeEvent<HTMLInputElement>) => p.seek(Number(x.target.value)),
+    pT: tr?.title ?? "", pMax: Math.max(1, Math.floor(potek.vse)), t: Math.floor(potek.t), pc: potek.vse ? ((potek.t / potek.vse) * 100).toFixed(1) : "0",
+    now: min(potek.t), left: potek.vse ? "−" + min(potek.vse - potek.t) : "–:–", seek: (x: ChangeEvent<HTMLInputElement>) => !zvokS && p.seek(Number(x.target.value)),
     back: () => p.skip(-15), fwd: () => p.skip(15), toggle: p.toggle, playLabel: p.status === "playing" ? "Premor" : "Predvajaj", pi: p.status === "playing" ? PREMOR : PREDVAJAJ,
     fav: shranjena, favT: shranjena ? "Shranjeno" : "Shrani", like: () => void vsecek(),
     timerT: typeof p.sleep === "number" && cas.sleepRemaining != null ? `Ustavi se čez ${min(cas.sleepRemaining)}` : SPANJE[sp]![1], timer: () => p.setSleep(SPANJE[(sp + 1) % 4]![0]),
@@ -604,7 +608,7 @@ export function Aplikacija() {
   let lega: [number, number, number, number] = [37.5, 1, 1, 0];
   if (p.expanded && tr) {
     pogled = <Z.Predvajalnik v={predvajalnik} />;
-    lega = [37 + (cas.duration ? (cas.time / cas.duration) * 13 : 0), 0.89, 1, 0];
+    lega = [37 + (potek.vse ? (potek.t / potek.vse) * 13 : 0), 0.89, 1, 0];
   } else if (zaslon === "danes") {
     pogled = <Z.Danes v={v} />;
     prizor = ura === "noc" ? "noc" : zora ? "zora" : "vecer";
@@ -659,7 +663,13 @@ export function Aplikacija() {
           Cara je umetna inteligenca. Tvoja sporočila obdela zunanji ponudnik umetne inteligence, v Carifyju pa jih ne shranjujemo. Ne piši imen, naslovov in drugih podatkov, po katerih bi te lahko prepoznali. Cara ni terapevtka in se lahko zmoti.
         </Soglasje>
       )}
-      {izbira && <IzbiraIzvedbe key={izbira.id} i={izbira} onZapri={() => setIzbira(null)} onIzbira={(x) => { setIzbira(null); predvajaj({ ...izbira, izvedba: x.id }); }} />}
+      {izbira && isSound(izbira) && <IzbiraTrajanja key={izbira.id} i={izbira} onZapri={() => setIzbira(null)} onIzbira={(m) => {
+        setIzbira(null);
+        predvajaj(izbira);
+        p.setSleep(m || null);
+        setZvokMin(m);
+      }} />}
+      {izbira && !isSound(izbira) && <IzbiraIzvedbe key={izbira.id} i={izbira} onZapri={() => setIzbira(null)} onIzbira={(x) => { setIzbira(null); predvajaj({ ...izbira, izvedba: x.id }); }} />}
       {rutina && (
         <Rutina naslov={rutina.i.title} koraki={rutina.koraki} onZapri={() => setRutina(null)} onKonec={() => {
           if (id) void supabase.from("completed_sessions").insert({ user_id: id, content_id: rutina.i.id }).then(() => qc.invalidateQueries({ queryKey: ["cf-opravljene"] }));
