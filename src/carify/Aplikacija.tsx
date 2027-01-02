@@ -54,7 +54,8 @@ export function Aplikacija() {
   const p = usePlayer();
   const cas = usePlayerTime();
   const vsebine = useContentItems();
-  const vse = (vsebine.data ?? []) as Vsebina[];
+  // Uporabnik vidi samo vaje, ki se res odprejo; ko skrbnik naloži posnetek, se vaja pokaže sama.
+  const vse = useMemo(() => ((vsebine.data ?? []) as Vsebina[]).filter(jePripravljena), [vsebine.data]);
   const siroko = useSirina(1100);
 
   // ---------- uporabnik
@@ -323,7 +324,7 @@ export function Aplikacija() {
   const pregled = {
     pov: dnevnik.isError ? "Dnevnika ni bilo mogoče naložiti." : stej.some(Boolean) ? `V zadnjih 28 dneh je bilo največ ${["viharnih", "sončnih", "meglenih", "mirnih"][stej.indexOf(Math.max(...stej))]} dni.` : "Tukaj bodo tvoji zapisi o počutju.",
     mes: mesec.map((x) => ({ b: x < 0 ? "transparent" : BARVE[x], r: x < 0 ? "1.5px solid rgba(255,255,255,.5)" : "0" })),
-    imaZapise: seznam.length > 0,
+    imaZapise: seznam.length > 0, starejsi: seznam.length > vsiZapisi ? () => setVsiZapisi((x) => x + 20) : undefined,
     zapisi: seznam.slice(0, vsiZapisi).map((z, j) => ({
       kljuc: z.id, t: z.e >= 0 ? veliko(CUSTVA[z.e]![0]) : "Zapis", z: z.z || (z.e >= 0 ? CUSTVA[z.e]![1] : ""), d: kdaj(z.d), b: z.e >= 0 ? BARVE[z.e] : "rgba(255,255,255,.5)",
       po: z.e >= 0 ? lik((z.e % 10) / 9, 1 - Math.floor(z.e / 10) / 9, z.a / 10, z.b / 10, 46) : lik(0.3, 0.3, 0.3, 0.3, 46), bt: j ? CRTA : "0", brisi: () => setVprasanje({ naslov: "Izbrišem ta zapis?", opis: "Izbrisanega zapisa ni mogoče povrniti.", gumb: "Izbriši", onDa: () => izbrisi(z) }),
@@ -415,8 +416,10 @@ export function Aplikacija() {
     chips: POTREBE.map((_, i) => i).sort((a, b) => Number(b === odg.n) - Number(a === odg.n) || a - b).map((i) => ({ kljuc: i, t: POTREBE[i], go: () => setIskano(i), ...pil(f === i) })),
     zaT: "Zate: " + POTREBE[f]!.toLowerCase(), zate: ostale.slice(0, 5).map(vrstica),
     isk, isci: (x: ChangeEvent<HTMLInputElement>) => setIsk(x.target.value),
-    kat: [...SKUPINE.map((k) => k[0]), "Shranjene"].map((t, i) => ({ t, on: kat === i, go: () => setKat(i), r: kat === i ? KREM : "transparent", o: kat === i ? 1 : 0.8, w: kat === i ? 600 : 400 })),
+    kat: [...SKUPINE.map((k) => k[0]), "Shranjene"].map((t, i) => ({ t, i })).filter(({ i }) => i === kat || i === SKUPINE.length || !SKUPINE[i]![1].length || vse.some((x) => SKUPINE[i]![1].includes(normalizeCategory(x.category)))).map(({ t, i }) => ({ kljuc: t, t, on: kat === i, go: () => setKat(i), r: kat === i ? KREM : "transparent", o: kat === i ? 1 : 0.8, w: kat === i ? 600 : 400 })),
     vse: zadetki.map(vrstica), prazno: !zadetki.length && !vsebine.isLoading,
+    praznoT: samoShranjene && !q ? "Shranjenih vaj še ni." : "Ni zadetkov. Poskusi z drugim iskalnim izrazom.",
+    programi: programi.data?.length ? () => setOkno("programi") : undefined,
   };
 
   // ---------- jaz in paketi
@@ -617,12 +620,6 @@ export function Aplikacija() {
     ) : undefined}>
       <main key={p.expanded ? "predvajalnik" : zaslon} className={`vst cf-zaslon${p.track && !p.expanded && nav ? " cf-zmini" : ""}`}>
         <Pogled.Provider value={pogled}><Outlet /></Pogled.Provider>
-        {zaslon === "knjiznica" && !p.expanded && !!programi.data?.length && (
-          <button type="button" className="cf-vec" onClick={() => setOkno("programi")}>Večdnevni programi</button>
-        )}
-        {zaslon === "pregled" && !p.expanded && seznam.length > vsiZapisi && (
-          <button type="button" className="cf-vec" onClick={() => setVsiZapisi((x) => x + 20)}>Starejši zapisi</button>
-        )}
       </main>
       <Z.Navigacija v={v} />
       {p.track && !p.expanded && nav && (

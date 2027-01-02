@@ -8,7 +8,7 @@ import { javniKatalog } from "@/lib/katalog.functions";
 import { Ogrodje } from "./Ogrodje";
 import { Nacrt, Uvod } from "./pogledi/Zasloni";
 import { Logo } from "./Logo";
-import { ANKETA, CRTA, KLJUCI, napakaPrijave, opisVrstice, pil, POTREBE, povzetek, PRAZNI, preberi, slicica, trije, zapisi, type Odgovori, type Vsebina } from "./podatki";
+import { ANKETA, CRTA, jePripravljena, KLJUCI, napakaPrijave, opisVrstice, pil, POTREBE, povzetek, PRAZNI, preberi, slicica, trije, zapisi, type Odgovori, type Vsebina } from "./podatki";
 
 export function Okvir({ naslov, opis, children }: { naslov: string; opis?: string; children: ReactNode }) {
   return (
@@ -79,7 +79,7 @@ export function Anketa() {
   };
   if (ko === 5) return <Registracija onNazaj={() => setKo(4)} />;
   if (ko === 4) {
-    const nac = trije(vsebine.data ?? [], o, (i) => !i.is_premium).map((i, j) => ({
+    const nac = trije((vsebine.data ?? []).filter(jePripravljena), o, (i) => !i.is_premium).map((i, j) => ({
       kljuc: i.id, k: ["Prva vaja", "Druga vaja", "Tretja vaja"][j], t: i.title, m: opisVrstice(i), img: slicica(i), zn: !slicica(i), bt: j ? CRTA : "0", go: () => void naprej(),
     }));
     return (

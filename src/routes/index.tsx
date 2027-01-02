@@ -7,8 +7,9 @@ import { captureLead } from "@/lib/leads.functions";
 import { prvaStran } from "@/lib/katalog.functions";
 import { useDihanje, V478 } from "@/carify/dihanje";
 import { zapisi, CRTA, opisVrstice, PRAZNI, PREDVAJAJ, PREMOR, potrebe, razvrsti, slicica, min } from "@/carify/podatki";
+import { TELEFON } from "@/carify/Foto";
 import { Mnenja } from "@/carify/Mnenja";
-import { Ekipa, PaketiStran } from "@/carify/Prodaja";
+import { PaketiStran } from "@/carify/Prodaja";
 import { jeOdprta, jeZapis, normalizeCategory } from "@/lib/content";
 import * as P from "@/carify/pogledi/Pristajalna";
 
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/")({
         { property: "og:image:alt", content: "Pomol ob jezeru v večernem soncu in logotip Carify" },
         { name: "twitter:title", content: NASLOV }, { name: "twitter:description", content: OPIS }, { name: "twitter:image", content: `${izvor}/carify/predogled.jpg` },
       ],
-      links: [{ rel: "canonical", href: `${izvor}/` }, { rel: "preload", as: "image", href: "/carify/vecer.webp" }],
+      links: [{ rel: "canonical", href: `${izvor}/` }, { rel: "preload", as: "image", href: "/carify/vecer_mt.webp", media: TELEFON }, { rel: "preload", as: "image", href: "/carify/vecer_t.webp", media: `not all and ${TELEFON}` }],
     };
   },
   component: PrvaStran,
@@ -34,9 +35,11 @@ export const Route = createFileRoute("/")({
 
 function PrvaStran() {
   const navigate = useNavigate();
-  const { mnenja, vsebine, placila, vzorec } = Route.useLoaderData();
+  const { mnenja, vsebine: vseVsebine, placila, vzorec } = Route.useLoaderData();
+  const vsebine = vseVsebine.filter(jeOdprta);
   const lead = useServerFn(captureLead);
   const [w, setW] = useState(0);
+  const [videni, setVideni] = useState([0]);
   const [q, setQ] = useState(-1);
   const [mail, setMail] = useState("");
   const [zv, setZv] = useState(-1);
@@ -49,7 +52,7 @@ function PrvaStran() {
   const naVoljo = (i: (typeof vsebine)[number]) => !i.is_premium && jeOdprta(i) && !jeZapis(i);
   const prva = vsebine.find(naVoljo);
   // Število pokažemo šele, ko je posnetih vsaj pet meditacij, in vedno iz prave knjižnice.
-  const meditacij = vsebine.filter((i) => normalizeCategory(i.category) === "meditacije" && jeOdprta(i)).length;
+  const meditacij = vsebine.filter((i) => normalizeCategory(i.category) === "meditacije").length;
   // Prizori, ki jih ni na zaslonu, mirujejo, da stran ne troši baterije.
   useEffect(() => {
     const io = new IntersectionObserver((l) => l.forEach((e) => e.target.toggleAttribute("data-miruje", !e.isIntersecting)), { rootMargin: "80px" });
@@ -73,9 +76,10 @@ function PrvaStran() {
     if (!r.ok) toast("E-naslova nismo mogli shraniti, lahko pa nadaljuješ.");
     void navigate({ to: "/onboarding" });
   };
+  const ustrezne = vsebine.filter((i) => potrebe(i).includes(w));
   const v: Record<string, unknown> = {
     ...br, cs: br.on ? "72px" : "20px", cl9: br.on ? "-.04em" : "0", ch: br.on ? "80px" : "1.55",
-    podnaslov: vzorec?.meditacija ? "Vodene meditacije v slovenščini, sproščujoči zvoki in dihalne vaje. Začni s prvo meditacijo brezplačno." : "Vodene meditacije v slovenščini, sproščujoči zvoki in dihalne vaje. Prvo vajo preizkusi takoj, brez računa.",
+    podnaslov: vzorec?.meditacija ? "Vodene meditacije v slovenščini, sproščujoči zvoki in dihalne vaje. Začni s prvo meditacijo brezplačno." : meditacij ? "Vodene meditacije v slovenščini, sproščujoči zvoki in dihalne vaje. Prvo vajo preizkusi takoj, brez računa." : "Dihalne vaje in dnevnik počutja, kmalu tudi vodene meditacije.",
     zaupanje: meditacij >= 5 ? `${meditacij} meditacij v slovenščini. Začneš brezplačno. Brez kartice.` : "V slovenščini. Brezplačno. Brez kartice.",
     prva: prva ? `/knjiznica?vaja=${prva.id}` : "/knjiznica", knj: `/knjiznica?za=${w}`,
     zvJe: !!vzorec, zvI: igra, zvP: igra && dolzina ? `${((zv / dolzina) * 100).toFixed(1)}%` : "0%", zvD: igra ? PREMOR : PREDVAJAJ,
@@ -86,7 +90,7 @@ function PrvaStran() {
       if (igra) a.pause();
       else void a.play().catch(() => toast.error("Posnetka ni bilo mogoče predvajati. Poskusi znova."));
     },
-    vrs: razvrsti(vsebine.filter((i) => potrebe(i).includes(w)), w, "dan", { ...PRAZNI, n: w, kd: 1, dl: 2, iz: 1 }, (i) => !i.is_premium).slice(0, 3).map((i, j) => {
+    vrs: razvrsti(ustrezne.length ? ustrezne : vsebine, w, "dan", { ...PRAZNI, n: w, kd: 1, dl: 2, iz: 1 }, (i) => !i.is_premium).slice(0, 3).map((i, j) => {
       const img = slicica(i);
       return { kljuc: i.id, t: i.title, m: opisVrstice(i), img, zn: !img, lock: i.is_premium, free: naVoljo(i), a: i.is_premium ? "Premium" : naVoljo(i) ? "Predvajaj" : "Kmalu",
         href: i.is_premium ? "#paketi" : naVoljo(i) ? `/knjiznica?vaja=${i.id}` : `/knjiznica?za=${w}`, bt: j ? CRTA : "0" };
@@ -94,7 +98,7 @@ function PrvaStran() {
     pakF: placila ? "V aplikaciji odpri Jaz, nato Račun in zasebnost. Premium ti ostane do konca plačanega obdobja." : "Nakup še ni mogoč. Ko bo, bo naročnino mogoče kadar koli odpovedati v računu.",
     mail, setMail: (e: ChangeEvent<HTMLInputElement>) => setMail(e.target.value), prijavi,
   };
-  [0, 1, 2, 3, 4, 5].forEach((i) => Object.assign(v, { ["wa" + i]: w === i, ["wo" + i]: w === i ? 1 : 0, ["wv" + i]: w === i ? "visible" : "hidden", ["wq" + i]: w === i ? 1 : 0.7, ["wp" + i]: () => setW(i) }));
+  [0, 1, 2, 3, 4, 5].forEach((i) => Object.assign(v, { ["wa" + i]: w === i, ["wo" + i]: w === i ? 1 : 0, ["wv" + i]: w === i ? "visible" : "hidden", ["wq" + i]: w === i ? 1 : 0.7, ["wm" + i]: videni.includes(i), ["wp" + i]: () => { setW(i); setVideni((x) => (x.includes(i) ? x : [...x, i])); } }));
   [0, 1, 2, 3, 4, 5].forEach((i) => Object.assign(v, { ["qa" + i]: q === i, ["qd" + i]: q === i ? "block" : "none", ["qi" + i]: q === i ? "M5 12h14" : "M5 12h14M12 5v14", ["qp" + i]: () => setQ(q === i ? -1 : i) }));
 
   return (
@@ -102,7 +106,7 @@ function PrvaStran() {
       {vzorec && <audio ref={zvok} src={vzorec.url} preload="none" onPlay={(e) => setZv(e.currentTarget.currentTime)} onPause={() => setZv(-1)} onEnded={() => setZv(-1)} onDurationChange={(e) => setDolzina(e.currentTarget.duration || 0)} onTimeUpdate={(e) => !e.currentTarget.paused && setZv(e.currentTarget.currentTime)} />}
       <P.Vrh v={v} /><P.KajIsces v={v} /><P.Aplikacija v={v} /><P.ZadihajZNami v={v} />
       {mnenja.izjave.length >= 3 && <Mnenja m={mnenja} />}
-      <Ekipa /><PaketiStran placila={placila} /><P.Vprasanja v={v} /><P.Zakljucek v={v} />
+      <PaketiStran placila={placila} /><P.Vprasanja v={v} /><P.Zakljucek v={v} />
     </main>
   );
 }

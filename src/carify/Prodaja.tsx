@@ -30,20 +30,6 @@ export function Meni() {
   );
 }
 
-export function Ekipa() {
-  return (
-    <section className="cf-odsek cf-ekipa" id="ekipa">
-      <h2>Kdo stoji za Carifyjem.</h2>
-      <dl>
-        <div><dt>Jaša</dt><dd>Idejni vodja</dd></div>
-        <div><dt>Marjeta</dt><dd>Ženski glas meditacij</dd></div>
-        <div><dt>Matic</dt><dd>Moški glas meditacij</dd></div>
-      </dl>
-      <p>Marjeti in Maticu se pridružujejo še drugi slovenski glasovi.</p>
-    </section>
-  );
-}
-
 const PRIMERJAVA: [string, string | boolean, string | boolean][] = [
   ["Meditacije in zvoki", "Izbrani", "Vsi"],
   ["Dihalne vaje", "Dihanje 4-7-8", "Vse"],

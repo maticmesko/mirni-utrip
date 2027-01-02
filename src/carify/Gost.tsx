@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { javniPosnetek } from "@/lib/katalog.functions";
-import { jeDihanje, jeOdprta, jeZapis, type KatalogVsebina } from "@/lib/content";
+import { jeDihanje, jeOdprta, jeZapis, normalizeCategory, type KatalogVsebina } from "@/lib/content";
 import { useDihanje, V478, type Vzorec } from "./dihanje";
 import { Logo } from "./Logo";
 import { Okno } from "./Okna";
@@ -13,13 +13,18 @@ import { Dihanje } from "./pogledi/Zasloni";
 const naVoljo = (i: KatalogVsebina) => !i.is_premium && jeOdprta(i) && !jeZapis(i) && i.media_type !== "video";
 
 /** Knjižnica brez računa: brezplačne vaje se odprejo takoj, račun ponudimo šele po vaji. */
-export function GostKnjiznica({ vsebine, za, vaja, onIzbira }: { vsebine: KatalogVsebina[]; za?: number; vaja?: string; onIzbira: (x: { za?: number; vaja?: string }) => void }) {
+export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: KatalogVsebina[]; za?: number; vaja?: string; onIzbira: (x: { za?: number; vaja?: string }) => void }) {
+  const vsebine = vse.filter(jeOdprta);
+  const ustrezne = za === undefined ? [] : vsebine.filter((i) => potrebe(i).includes(za));
+  const meditacije = vsebine.some((i) => normalizeCategory(i.category) === "meditacije");
   const izbrana = vsebine.find((i) => i.id === vaja && naVoljo(i));
   const [konec, setKonec] = useState(false);
   const seznam = za === undefined
-    ? [...vsebine].sort((a, b) => Number(naVoljo(b)) - Number(naVoljo(a)) || Number(jeOdprta(b)) - Number(jeOdprta(a)))
-    : razvrsti(vsebine.filter((i) => potrebe(i).includes(za)), za, "dan", { ...PRAZNI, n: za, dl: 2 }, (i) => !i.is_premium);
+    ? [...vsebine].sort((a, b) => Number(naVoljo(b)) - Number(naVoljo(a)))
+    : razvrsti(ustrezne.length ? ustrezne : vsebine, za, "dan", { ...PRAZNI, n: za, dl: 2 }, (i) => !i.is_premium);
   const zapri = () => onIzbira({ za });
+  // Izbrani cilj naj bo viden tudi, ko je v vrsti daleč desno.
+  useEffect(() => document.querySelector(".cf-zetoni [aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest" }), [za, izbrana]);
   return (
     <Ogrodje prizor={izbrana ? "gora" : "gozd"} lega={[38, 0.7, 1, izbrana ? 0.1 : 0.42]}>
       <main className="vst cf-zaslon" key={izbrana?.id ?? "seznam"}>
@@ -36,6 +41,7 @@ export function GostKnjiznica({ vsebine, za, vaja, onIzbira }: { vsebine: Katalo
               <button type="button" aria-pressed={za === undefined} onClick={() => onIzbira({})}>Vse</button>
               {POTREBE.map((t, n) => <button key={t} type="button" aria-pressed={za === n} onClick={() => onIzbira({ za: n })}>{t}</button>)}
             </div>
+            {za !== undefined && !ustrezne.length && <p>Vaje za ta cilj še pripravljamo. Medtem poskusi eno od teh.</p>}
             <ul>
               {seznam.map((i) => {
                 const gre = naVoljo(i);
@@ -45,12 +51,12 @@ export function GostKnjiznica({ vsebine, za, vaja, onIzbira }: { vsebine: Katalo
                   <li key={i.id}>
                     {gre ? <button type="button" onClick={() => onIzbira({ za, vaja: i.id })}>{vsebina}<em>Začni</em></button>
                       : i.is_premium ? <a href="/#paketi">{vsebina}<em>Premium</em></a>
-                      : jeZapis(i) ? <a href="/onboarding">{vsebina}<em>Z računom</em></a>
-                      : <div>{vsebina}<em>Kmalu</em></div>}
+                      : <a href="/onboarding">{vsebina}<em>Z računom</em></a>}
                   </li>
                 );
               })}
             </ul>
+            {!meditacije && <p>Vodene meditacije in zvoke za spanje še pripravljamo.</p>}
             <a href="/onboarding" className="cf-gumb">Ustvari brezplačen račun</a>
             <a href="/auth" className="cf-tiho">Že imam račun</a>
           </div>

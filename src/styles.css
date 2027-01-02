@@ -112,8 +112,10 @@ input::placeholder,textarea::placeholder{color:inherit;opacity:.72}
 .cf-potrebe{display:flex;flex-direction:column;align-items:center}
 @media (max-width:900px){.dv{grid-template-columns:minmax(0,1fr)!important}.cf-potrebe{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cf-potrebe .bs6{height:48px!important;padding:0 8px!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:24px;font-size:18px!important;letter-spacing:-.01em!important}.cf-potrebe .bs6[aria-pressed=true]{background:#FFE3B8!important;color:#14261C!important;border-color:#FFE3B8!important}.dv{gap:24px!important}}
 @media (min-width:1400px){.hs{scale:.8}.bs,.ls{scale:.72}}
-.he{--hy:76}
-@media (max-width:560px){.ls{scale:.72}.he{min-height:clamp(620px,96svh,760px)!important;--z:1.7;--hy:77}.hs{scale:.72}.vrc{gap:12px!important}.vrc>:last-child{width:24px!important}.plk{padding-left:20px!important;padding-right:20px!important}.ko{min-height:0!important}.cta{flex-direction:column;gap:10px!important}.fo{flex-direction:column}.fo>*{width:100%!important;flex:none!important}}
+.he{display:flex;flex-direction:column;min-height:max(640px,100svh);--hy:64}
+.sl-s,.sl-h{position:absolute;left:0;top:0;width:100%;height:100%}
+@media (max-width:480px) and (max-aspect-ratio:4/5){.sl-s{left:20%;width:60%}.sl-h{left:30%;width:40%}}
+@media (max-width:560px){.ls{scale:.72}.he{min-height:max(600px,100svh);--z:1.3;--hy:60}.hs{scale:.72}.vrc{gap:12px!important}.vrc>:last-child{width:24px!important}.plk{padding-left:20px!important;padding-right:20px!important}.ko{min-height:0!important}.cta{flex-direction:column;gap:10px!important;width:100%;margin-top:auto!important;padding:20px 0 max(24px,env(safe-area-inset-bottom))}.cta>*{width:100%!important;max-width:400px}.fo{flex-direction:column}.fo>*{width:100%!important;flex:none!important}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .cf-app{position:fixed;inset:0;overflow:hidden;background:#07130D;color:#FFF;font-family:var(--font-sans)}
@@ -122,14 +124,15 @@ input::placeholder,textarea::placeholder{color:inherit;opacity:.72}
 .cf-zaslon h1{text-shadow:none}
 .cf-zmini .sc>div:last-child,.cf-zmini .sc>div:only-child{padding-bottom:190px!important}
 @media (max-height:800px){
- .cf-stolpec{--lg:none;--pk:22px;--gt:38px;--gs:56px;--sp:146px;--oh:50px;--og:6px;--ct:20px;--at:88px;--cz:.62;--zt:30px;--zo:104px;--dt:176px;--jt:36px;--jd:136px;--t92:60px;--dh:calc(100dvh - 312px)}
+ .cf-stolpec{--lg:none;--pk:22px;--gt:38px;--gs:56px;--sp:146px;--oh:50px;--og:6px;--ct:20px;--at:88px;--cz:.46;--zt:30px;--zo:104px;--dt:176px;--jt:36px;--jd:136px;--t92:60px;--dh:calc(100dvh - 312px)}
  .cf-oblika{width:150px!important;height:150px!important}
 }
 @media (min-height:801px){.cf-stolpec{--dh:calc(min(100dvh,900px) - 312px)}}
 @media (max-height:700px){.cf-oblika{display:none!important}}
 .cf-pise span{width:8px;height:8px;border-radius:50%;background:#FFF;animation:zv 1.2s ease-in-out infinite}
 .cf-pise span:nth-child(2){animation-delay:.2s}.cf-pise span:nth-child(3){animation-delay:.4s}
-.cf-vec{position:absolute;left:0;right:0;bottom:92px;z-index:4;margin:auto;width:max-content;height:40px;padding:0 18px;border:1px solid rgba(255,255,255,.25);border-radius:20px;background:rgba(14,32,23,.9);color:#FFF;font:500 16px/1 var(--font-sans)}
+.cf-ime{font-size:12.5px;font-weight:500;line-height:1}
+.cf-prog{display:flex;align-items:center;justify-content:space-between;width:100%;height:60px;margin-top:16px;padding:0 24px;border:1px solid rgba(255,255,255,.2);border-radius:30px;background:rgba(14,32,23,.62);color:#FFF;font:500 18px/1 var(--font-sans)}.cf-prog span{color:#FFE3B8;font-size:16px}
 .cf-mini{position:absolute;left:16px;right:16px;bottom:104px;z-index:6;display:flex;align-items:center;gap:4px;height:60px;padding:0 8px 0 22px;border:1px solid rgba(255,255,255,.2);border-radius:30px;background:#10261A}
 .cf-mini button{display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:50%;background:none;color:#FFF}
 .cf-mini button:first-child{flex:1;min-width:0;width:auto;justify-items:start;place-content:center start;text-align:left;font:500 17px/1.25 var(--font-sans)}
@@ -183,7 +186,7 @@ input::placeholder,textarea::placeholder{color:inherit;opacity:.72}
 .cf-stran .cf-glavni{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:272px;height:58px;padding:0 28px;border-radius:29px;background:#FFF;color:#14261C;font-size:18px;font-weight:600;text-decoration:none;white-space:nowrap}
 .cf-drugi{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:272px;height:58px;padding:0 28px;border:1px solid rgba(255,255,255,.3);border-radius:29px;background:rgba(14,32,23,.5);font-size:17px;font-weight:500;text-decoration:none;white-space:nowrap}
 .cf-meni{display:none}
-.cf-meni>button,.cf-meni nav>button{height:48px;padding:0;border:0;background:none;color:#FFF;font:600 17px/1 var(--font-sans)}
+.cf-meni>button,.cf-meni nav>button{height:48px;min-width:56px;padding:0;text-align:left;border:0;background:none;color:#FFF;font:600 17px/1 var(--font-sans)}
 .cf-meni nav{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:flex-start;gap:4px;overflow-y:auto;box-sizing:border-box;padding:21px 24px 28px;background:#07130D}
 .cf-meni nav>button{margin-bottom:20px}
 .cf-meni nav a:not(.cf-glavni){display:flex;align-items:center;width:100%;min-height:56px;color:#FFF;font-size:28px;letter-spacing:-.02em;text-decoration:none}
@@ -194,8 +197,6 @@ input::placeholder,textarea::placeholder{color:inherit;opacity:.72}
 .cf-odsek{box-sizing:border-box;max-width:1264px;margin:0 auto;padding:clamp(56px,5vw,88px) clamp(24px,5vw,64px) 0;text-align:center}
 .cf-odsek h2{max-width:760px;margin:0 auto;font-weight:400;font-size:clamp(34px,4.4vw,56px);line-height:1.12;letter-spacing:-.034em;text-wrap:balance}
 .cf-odsek>p{max-width:540px;margin:16px auto 0;color:#54645A;font-size:19px;line-height:1.5;text-wrap:balance}
-.cf-ekipa dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:880px;margin:32px auto 0;border-block:1px solid #DEE4DD}
-.cf-ekipa dl>div{padding:24px 12px}.cf-ekipa dt{font-size:28px;letter-spacing:-.02em}.cf-ekipa dd{margin:4px 0 0;color:#54645A;font-size:17px}
 .cf-paketa{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;max-width:880px;margin:32px auto 0}
 .cf-paketa>div{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:28px 24px 24px;border:1px solid #DEE4DD;border-radius:32px}
 .cf-paketa h3{margin:0;font-size:20px}.cf-paketa p{margin:8px 0 0;max-width:300px;min-height:3em;color:#54645A;font-size:17px;line-height:1.5;text-wrap:balance}
@@ -210,7 +211,7 @@ input::placeholder,textarea::placeholder{color:inherit;opacity:.72}
 .cf-primerjava caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .cf-primerjava th,.cf-primerjava td{padding:13px 6px;border-bottom:1px solid #DEE4DD;font-weight:400}
 .cf-primerjava thead th{font-weight:600}.cf-primerjava th:first-child{width:46%;padding-left:0;text-align:left}.cf-primerjava svg{display:block;margin:auto}
-@media (max-width:640px){.cf-paketa{grid-template-columns:minmax(0,1fr)}.cf-paketa p{min-height:0}.cf-primerjava{font-size:16px}.cf-ekipa dl{grid-template-columns:minmax(0,1fr)}.cf-ekipa dl>div{display:flex;align-items:baseline;justify-content:space-between;padding:13px 0}.cf-ekipa dl>div+div{border-top:1px solid #DEE4DD}.cf-ekipa dt{font-size:22px}.cf-ekipa dd{margin:0}}
+@media (max-width:640px){.cf-paketa{grid-template-columns:minmax(0,1fr)}.cf-paketa p{min-height:0}.cf-primerjava{font-size:16px}}
 
 /* ---------- knjižnica brez računa ---------- */
 .cf-gost{position:absolute;inset:0;overflow-y:auto;padding:28px 16px 32px;text-align:center}
@@ -228,3 +229,11 @@ input::placeholder,textarea::placeholder{color:inherit;opacity:.72}
 .cf-gostzvok h1{margin:0;font-weight:400;font-size:33px;line-height:1.18;letter-spacing:-.03em}.cf-gostzvok p{margin:8px 0 auto;font-size:17px}
 .cf-gostzvok .rg{width:100%;height:44px}.cf-gostzvok>div{display:flex;justify-content:space-between;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
 .cf-igraj{display:grid;place-items:center;width:84px;height:84px;margin-top:20px;border:0;border-radius:50%;background:#FFF;color:#14261C}.cf-igraj:disabled{opacity:.6}
+
+/* Temne strani so temne do roba, tudi za vrsticami brskalnika. */
+html:has(.cf-app),html:has(.cf-app) body,html:has(.cf-stran),html:has(.cf-stran) body,html:has(.cf-sporocilo) body{background:#12301F}
+.cf-gost>p+a.cf-gumb{margin-top:0}
+@media (min-width:561px) and (max-height:780px){.he{--z:1.35;--hy:71}}
+@media (max-width:560px) and (max-height:640px){.he{--z:1.5;--hy:67}.he h1{font-size:34px!important}.he h1+p{font-size:18px!important;margin-top:10px!important}}
+@media (max-width:480px){.cf-sklep{font-size:clamp(26px,8vw,32px)!important}.cf-potrebe .bs6{opacity:1!important}}
+.cf-gost>p{text-wrap:balance}
