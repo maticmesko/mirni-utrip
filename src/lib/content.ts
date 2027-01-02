@@ -75,17 +75,6 @@ export function categoryLabel(raw: string | null | undefined): string {
   return (CATEGORY_LABELS as Record<string, string>)[slug] ?? (raw ?? "");
 }
 
-export const LIBRARY_FILTERS: { slug: CategorySlug | "vse"; label: string }[] = [
-  { slug: "vse", label: "Vse" },
-  { slug: "meditacije", label: "Meditacija" },
-  { slug: "dihalne-vaje", label: "Dihanje" },
-  { slug: "spanje", label: "Spanje" },
-  { slug: "zvoki", label: "Zvoki" },
-  { slug: "joga", label: "Joga" },
-  { slug: "raztezanje", label: "Raztezanje" },
-  { slug: "afirmacije", label: "Afirmacije" },
-];
-
 export function isVideo(item: Pick<ContentItem, "media_type">) {
   return item.media_type === "video";
 }
@@ -98,13 +87,4 @@ export function isSound(item: Pick<ContentItem, "media_type" | "category">) {
 /** Vsebina ima posnetek, ki ga lahko predvajamo. Dihalne vaje in besedila brez posnetka ga nimajo. */
 export function hasRecording(item: Pick<ContentItem, "media_url">) {
   return !!item.media_url && item.media_url.trim().length > 0;
-}
-
-export function formatTime(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds < 0) seconds = 0;
-  const s = Math.floor(seconds % 60);
-  const m = Math.floor((seconds / 60) % 60);
-  const h = Math.floor(seconds / 3600);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }

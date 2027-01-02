@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 /** Vzorec: vdih, zadrževanje, izdih, premor (v sekundah). */
 export type Vzorec = [number, number, number, number];
 export const V478: Vzorec = [4, 7, 8, 0];
-export const V4444: Vzorec = [4, 4, 4, 4];
 
 // g: odprti razmiki med plastmi, d: zamiki odpiranja po plasteh v sekundah
 const ODPRTO: { g: number[]; d?: number[] }[] = [

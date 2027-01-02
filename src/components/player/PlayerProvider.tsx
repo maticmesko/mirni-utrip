@@ -20,7 +20,6 @@ import { categoryLabel, hasRecording, isSound, isVideo, type ContentItem } from 
 export type SleepMode = number | "end" | null;
 export type PlayerStatus = "idle" | "loading" | "playing" | "paused" | "error";
 
-export const SLEEP_MINUTES = [5, 10, 15, 30, 45] as const;
 const FADE_SECONDS = 10;
 const UNAVAILABLE = "Posnetek še ni na voljo";
 

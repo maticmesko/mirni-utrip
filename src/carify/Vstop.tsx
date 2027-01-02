@@ -96,4 +96,3 @@ export function Anketa() {
     </Ogrodje>
   );
 }
-export { POTREBE };
