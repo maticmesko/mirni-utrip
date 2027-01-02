@@ -91,7 +91,9 @@ export type Database = {
       content_items: {
         Row: {
           breath_pattern: number[] | null
+          breath_style: string | null
           category: string
+          code: string | null
           created_at: string
           day_parts: string[]
           description: string | null
@@ -112,7 +114,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           breath_pattern?: number[] | null
+          breath_style?: string | null
           category: string
+          code?: string | null
           created_at?: string
           day_parts?: string[]
           description?: string | null
@@ -132,7 +136,9 @@ export type Database = {
         }
         Update: {
           breath_pattern?: number[] | null
+          breath_style?: string | null
           category?: string
+          code?: string | null
           created_at?: string
           day_parts?: string[]
           description?: string | null
@@ -149,6 +155,76 @@ export type Database = {
           thumbnail_url?: string | null
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      content_variants: {
+        Row: {
+          content_id: string
+          created_at: string
+          duration_seconds: number
+          id: string
+          length: string
+          media_url: string
+          voice: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_id: string
+          created_at?: string
+          duration_seconds: number
+          id?: string
+          length: string
+          media_url: string
+          voice: string
+        }
+        Update: {
+          content_id?: string
+          created_at?: string
+          duration_seconds?: number
+          id?: string
+          length?: string
+          media_url?: string
+          voice?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_variants_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "content_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exercises: {
+        Row: {
+          code: string
+          created_at: string
+          cue: string | null
+          id: string
+          instructor: string | null
+          media_url: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          cue?: string | null
+          id?: string
+          instructor?: string | null
+          media_url?: string | null
+          title: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          cue?: string | null
+          id?: string
+          instructor?: string | null
+          media_url?: string | null
+          title?: string
         }
         Relationships: []
       }
@@ -506,6 +582,49 @@ export type Database = {
         }
         Relationships: []
       }
+      routine_steps: {
+        Row: {
+          content_id: string
+          exercise_id: string
+          id: string
+          position: number
+          rest_seconds: number
+          seconds: number
+        }
+        ComputedFields: never
+        Insert: {
+          content_id: string
+          exercise_id: string
+          id?: string
+          position: number
+          rest_seconds?: number
+          seconds?: number
+        }
+        Update: {
+          content_id?: string
+          exercise_id?: string
+          id?: string
+          position?: number
+          rest_seconds?: number
+          seconds?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routine_steps_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "content_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routine_steps_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean
@@ -589,6 +708,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      osvezi_vsebino: { Args: { _id: string }; Returns: undefined }
       porabi_caro: {
         Args: { _meja: number; _user_id: string }
         Returns: boolean
