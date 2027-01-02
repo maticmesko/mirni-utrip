@@ -220,6 +220,8 @@ export type Database = {
           email: string
           id: string
           onboarding_data: Json | null
+          premium_interest: string | null
+          premium_interest_at: string | null
           source: string
           updated_at: string
         }
@@ -230,6 +232,8 @@ export type Database = {
           email: string
           id?: string
           onboarding_data?: Json | null
+          premium_interest?: string | null
+          premium_interest_at?: string | null
           source?: string
           updated_at?: string
         }
@@ -239,6 +243,8 @@ export type Database = {
           email?: string
           id?: string
           onboarding_data?: Json | null
+          premium_interest?: string | null
+          premium_interest_at?: string | null
           source?: string
           updated_at?: string
         }
@@ -502,41 +508,50 @@ export type Database = {
       }
       subscriptions: {
         Row: {
+          cancel_at_period_end: boolean
           created_at: string
           expires_at: string | null
           id: string
           plan_type: string
+          purchased_at: string | null
           started_at: string
           status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           updated_at: string
           user_id: string
+          withdrawal_requested_at: string | null
         }
         ComputedFields: never
         Insert: {
+          cancel_at_period_end?: boolean
           created_at?: string
           expires_at?: string | null
           id?: string
           plan_type?: string
+          purchased_at?: string | null
           started_at?: string
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
           user_id: string
+          withdrawal_requested_at?: string | null
         }
         Update: {
+          cancel_at_period_end?: boolean
           created_at?: string
           expires_at?: string | null
           id?: string
           plan_type?: string
+          purchased_at?: string | null
           started_at?: string
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
           user_id?: string
+          withdrawal_requested_at?: string | null
         }
         Relationships: []
       }
@@ -578,6 +593,7 @@ export type Database = {
         Args: { _meja: number; _user_id: string }
         Returns: boolean
       }
+      vrni_caro: { Args: { _user_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "user" | "admin"

@@ -8,6 +8,13 @@
       "when": 1798845179911,
       "tag": "0000_redesign_fields_reviews_and_companion_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798878907838,
+      "tag": "0001_premium_interest_subscription_fields_and_companion_refund",
+      "breakpoints": true
     }
   ]
 }
