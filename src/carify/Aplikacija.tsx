@@ -20,19 +20,21 @@ import { Program, useProgrami } from "./Programi";
 import { SirokaMreza } from "./pogledi/SirokaMreza";
 import * as Z from "./pogledi/Zasloni";
 import { BARVE, CUSTVA, POMOC } from "./custva";
+import { TedenskiNacrt } from "./TedenskiNacrt";
+import { danNacrta, jeZastarel, novoSeme, pogledNacrta, sestaviNacrt, type Opravljeno } from "./nacrt";
 import { slogDihanja } from "./DihanjeLik";
 import { IzbiraIzvedbe, IzbiraTrajanja } from "./IzbiraIzvedbe";
 import { Rutina } from "./Rutina";
 import { navodilo, useDihanje, V478, type Vzorec } from "./dihanje";
 import {
-  baza, CRTA, delDneva, jeDihanje, jePripravljena, jeStiska, jeZapis, KREM, kvadrant, KVADRANTI, lik, min, dniZVajo, opisVrstice, pil, pocisti, podnaslov,
+  baza, CRTA, delDneva, jeDihanje, jePripravljena, jeStiska, jeZapis, KREM, kvadrant, KVADRANTI, lik, min, dniZVajo, opisVrstice, pil, pocisti, podnaslov, povzetek,
   POTREBE, potrebe, PRAZNI, PREDVAJAJ, preberi, PREMOR, razvrsti, SKUPINE, slicica, TINTA, veliko, zapisi, type Cas, type Odgovori, type Vsebina,
 } from "./podatki";
 
-type Zaslon = "danes" | "knjiznica" | "pregled" | "custva" | "zapis" | "jaz" | "paketi" | "dihanje" | "cara" | "program" | "racun";
+type Zaslon = "danes" | "knjiznica" | "pregled" | "custva" | "zapis" | "jaz" | "paketi" | "dihanje" | "cara" | "program" | "racun" | "nacrt";
 const POTI: Record<Zaslon, string> = {
   danes: "/app", knjiznica: "/app/library", pregled: "/app/journal", custva: "/app/journal/new", zapis: "/app/journal/entry",
-  jaz: "/app/profile", paketi: "/app/paywall", dihanje: "/app/breathe", cara: "/app/cara", program: "/app/program", racun: "/app/account",
+  jaz: "/app/profile", paketi: "/app/paywall", dihanje: "/app/breathe", cara: "/app/cara", program: "/app/program", racun: "/app/account", nacrt: "/app/plan",
 };
 type Zapis = { id: string; tabela: "mood_checkins" | "journal_entries"; e: number; a: number; b: number; z: string; d: Date };
 type Sporocilo = { me?: boolean; t?: string; podpis?: string; vaja?: string; sos?: boolean; pise?: boolean };
@@ -107,6 +109,16 @@ export function Aplikacija() {
       od.setDate(od.getDate() - ((od.getDay() + 6) % 7));
       const { data } = await supabase.from("completed_sessions").select("completed_at").eq("user_id", id).gte("completed_at", od.toISOString());
       return new Set((data ?? []).map((x) => (new Date(x.completed_at).getDay() + 6) % 7));
+    },
+  });
+  const nacrtDo = jaz.data?.profil.onboarding_answers?.nacrt;
+  const opravljenoNacrt = useQuery({
+    queryKey: ["cf-opravljene", id, "nacrt", nacrtDo?.od ?? ""], enabled: !!id && jaz.isSuccess,
+    queryFn: async (): Promise<Opravljeno[]> => {
+      if (!nacrtDo) return [];
+      const { data, error } = await baza.from("completed_sessions").select("content_id, completed_at").eq("user_id", id).gte("completed_at", new Date(`${nacrtDo.od}T00:00:00`).toISOString()).order("completed_at").limit(1000);
+      if (error) throw error;
+      return data ?? [];
     },
   });
   const dnevnik = useQuery({
@@ -188,6 +200,30 @@ export function Aplikacija() {
       bt: j ? CRTA : "0", go: () => odpri(i),
     };
   };
+
+  // ---------- sedemdnevni načrt: shranjen je ob odgovorih, zato se med tednom ne spreminja
+  const sestavljam = useRef(false);
+  useEffect(() => {
+    const o = jaz.data?.profil.onboarding_answers;
+    if (!id || !o || !vse.length || !dostop.data || !opravljenoNacrt.data || sestavljam.current || !jeZastarel(o.nacrt, vse)) return;
+    const s = o.s ?? novoSeme();
+    const dan = o.nacrt ? danNacrta(o.nacrt) : -1;
+    const potekel = dan >= 7;
+    const nacrt = sestaviNacrt(vse, { ...o, s }, { premium, teden: (o.nacrt?.teden ?? 0) + (potekel ? 1 : 0), prej: potekel ? opravljenoNacrt.data : [], od: o.nacrt && dan >= 0 && !potekel ? o.nacrt.od : undefined });
+    if (nacrt.dnevi.length < 7) return;
+    sestavljam.current = true;
+    const nova = { ...o, s, nacrt };
+    void (async () => {
+      const { error } = await baza.from("profiles").update({ onboarding_answers: nova }).eq("user_id", id);
+      if (error) console.error("nacrt", error);
+      qc.setQueryData(["cf-profil"], (x: typeof jaz.data) => x && { ...x, profil: { ...x.profil, onboarding_answers: nova } });
+      sestavljam.current = false;
+    })();
+  }, [id, jaz.data, vse, dostop.data, opravljenoNacrt.data, premium, qc]);
+  const teden7 = nacrtDo && !jeZastarel(nacrtDo, vse) ? pogledNacrta(nacrtDo, vse, opravljenoNacrt.data ?? []) : null;
+  const danes7 = teden7 && nacrtDo ? danNacrta(nacrtDo) : 0;
+  const imaOdgovore = !!jaz.data?.profil.onboarding_answers;
+  const naAnketo = () => void navigate({ to: "/onboarding" });
 
   // ---------- programi
   const programi = useProgrami(id, vse);
@@ -426,7 +462,9 @@ export function Aplikacija() {
 
   // ---------- danes in knjižnica
   const red = razvrsti(vse, f, ura, odg, p.canAccess);
-  const prva = red.find((i) => jePripravljena(i) && p.canAccess(i)) ?? red[0];
+  const danasnja = teden7?.[danes7]?.vaje.find((x) => !x.opravljena && p.canAccess(x.i))?.i;
+  const izNacrta = iskano === null ? danasnja : undefined;
+  const prva = izNacrta ?? red.find((i) => jePripravljena(i) && p.canAccess(i)) ?? red[0];
   const ostale = red.filter((i) => i !== prva);
   const pozdrav = { zora: "Dobro jutro", dan: "Dober dan", vecer: "Dober večer", noc: "Lahko noč" }[ura];
   const zora = zaslon === "danes" && !p.expanded && (ura === "zora" || ura === "dan");
@@ -436,7 +474,9 @@ export function Aplikacija() {
     && (!q || [i.title, podnaslov(i), i.description, ...potrebe(i).map((x) => POTREBE[x])].join(" ").toLowerCase().includes(q)));
   const danes = {
     poz: ime ? `${pozdrav}, ${ime}.` : `${pozdrav}.`, pozB: zora ? TINTA : "#FFFFFF", dLogo: true, dan: zora, nidan: !zora,
-    gT: prva?.title ?? (vsebine.isError ? "Vsebin ni bilo mogoče naložiti." : "Nalagam …"), gM: prva ? opisVrstice(prva) : "", gGo: () => (prva ? odpri(prva) : void vsebine.refetch()),
+    gT: prva?.title ?? (vsebine.isError ? "Vsebin ni bilo mogoče naložiti." : "Nalagam …"), gM: prva ? (izNacrta ? `Danes zate: ${opisVrstice(prva).charAt(0).toLowerCase()}${opisVrstice(prva).slice(1)}` : opisVrstice(prva)) : "", gGo: () => (prva ? odpri(prva) : void vsebine.refetch()),
+    teden7: teden7 ? { t: `Tvoj načrt, ${danes7 + 1}. dan`, go: na("nacrt"), pike: teden7.map((d, i) => [d.vaje.every((x) => x.opravljena) ? "je" : "", i === danes7 ? "zdaj" : ""].join(" ").trim()) }
+      : jaz.isSuccess && !imaOdgovore ? { t: "Sestavi svoj 7-dnevni načrt", go: naAnketo, pike: [] } : undefined,
     chips: POTREBE.map((_, i) => i).sort((a, b) => Number(b === odg.n) - Number(a === odg.n) || a - b).map((i) => ({ kljuc: i, t: POTREBE[i], go: () => setIskano(i), ...pil(f === i) })),
     zaT: "Zate: " + POTREBE[f]!.toLowerCase(), zate: ostale.slice(0, 5).map(vrstica),
     isk, isci: (x: ChangeEvent<HTMLInputElement>) => setIsk(x.target.value),
@@ -463,7 +503,7 @@ export function Aplikacija() {
     void navigate({ to: "/", replace: true });
   };
   const vrsteJaz = [
-    { t: "Moj načrt", m: POTREBE[odg.n], go: () => void navigate({ to: "/onboarding" }) },
+    { t: "Moj načrt", m: imaOdgovore ? POTREBE[odg.n] : "", go: imaOdgovore ? na("nacrt") : naAnketo },
     { t: "Shranjene vaje", m: String(priljubljene.data?.length ?? 0), go: () => { setKat(SKUPINE.length); setIsk(""); pojdi("knjiznica"); } },
     { t: "Paket", m: sub?.plan_type === "lifetime" ? "Doživljenjsko" : placnik ? "Premium" : "Brezplačno", go: na("paketi") },
     { t: "Oceni Carify", m: "", go: () => setOkno("ocena") },
@@ -601,7 +641,8 @@ export function Aplikacija() {
   useEffect(() => {
     if (zaslon === "zapis" && e < 0) pojdi("custva");
     if (pot === "/app/sounds" || (zaslon === "program" && programi.isSuccess && !program)) pojdi("knjiznica");
-  }, [zaslon, e, pojdi, pot, programi.isSuccess, program]);
+    if (zaslon === "nacrt" && jaz.isSuccess && !imaOdgovore) pojdi("danes");
+  }, [zaslon, e, pojdi, pot, programi.isSuccess, program, jaz.isSuccess, imaOdgovore]);
 
   let pogled: ReactNode;
   let prizor: Prizor = "vecer";
@@ -619,6 +660,10 @@ export function Aplikacija() {
   else if (zaslon === "zapis") { pogled = e >= 0 ? <Z.Zapis v={v} /> : null; prizor = "gozd"; lega = [0, 0, 0, 0.58]; }
   else if (zaslon === "cara") { pogled = caraPot ? <Z.CaraPogovor v={v} /> : dostop.isLoading ? null : <Z.CaraUvod v={v} />; prizor = "gora"; lega = [0, 0, 0, caraPot ? 0.68 : 0.56]; }
   else if (zaslon === "program") { pogled = program ? <Program p={program} vrstica={(i) => ({ opis: opisVrstice(i), zaklenjena: !p.canAccess(i), odpri: () => odpri(i) })} userId={id} onZapri={na("knjiznica")} /> : null; lega = [40, 0.8, 0.5, 0.58]; }
+  else if (zaslon === "nacrt") {
+    pogled = teden7 && nacrtDo ? <TedenskiNacrt naslov={nacrtDo.teden ? `Tvoj ${nacrtDo.teden + 1}. teden.` : "Tvoj prvi teden."} opis={povzetek(odg)} dnevi={teden7} zaklenjena={(i) => !p.canAccess(i)} onVaja={odpri} onSpremeni={naAnketo} onNazaj={na("danes")} gumb={danasnja ? { t: "Začni današnjo vajo", go: () => odpri(danasnja) } : undefined} /> : null;
+    lega = [40, 0.8, 0.5, 0.5];
+  }
   else if (zaslon === "racun") {
     pogled = (
       <div className="cf-racun">

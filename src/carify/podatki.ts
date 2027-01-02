@@ -1,4 +1,5 @@
 import { isSound, jeDihanje, jeOdprta, jeRutina, jeZapis, normalizeCategory, type ContentItem, type Dolzina, type Glas } from "@/lib/content";
+import { POTREBE, type Odgovori } from "@/lib/anketa";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Tabele in stolpci, dodani z migracijo za novo različico. */
@@ -22,17 +23,9 @@ export type Vsebina = ContentItem & {
   zaklenjena_vaja?: boolean;
   difficulty?: string | null;
 };
-export type Odgovori = { n: number; kd: number; dl: number; iz: number };
+export { ANKETA, POTREBE, type Odgovori } from "@/lib/anketa";
 export const PRAZNI: Odgovori = { n: 0, kd: 0, dl: 0, iz: 0 };
 
-export const POTREBE = ["Manj stresa", "Boljši spanec", "Manj tesnobe", "Več energije", "Več zbranosti", "Čas zase"];
-export const ANKETA: [string, string, string[]][] = [
-  ["Kaj bi ti danes najbolj pomagalo?", "Izberi eno možnost. Pozneje jo lahko spremeniš.", POTREBE],
-  ["Kdaj si najlažje vzameš čas?", "Takrat ti bo Carify predlagal vajo.", ["Zjutraj", "Čez dan", "Zvečer", "Ponoči, ko ne morem spati"]],
-  ["Koliko časa imaš na dan?", "Tudi pet minut na dan je dober začetek.", ["5 minut", "10 minut", "20 minut ali več"]],
-  ["Koliko izkušenj imaš z meditacijo?", "Ni pomembno, koliko izkušenj imaš.", ["Šele začenjam", "Nekaj izkušenj že imam", "Meditiram redno"]],
-];
-export const KLJUCI: (keyof Odgovori)[] = ["n", "kd", "dl", "iz"];
 export const KVADRANTI: [string, string][] = [["Vihar", "#E58A68"], ["Sonce", "#F3BE6C"], ["Megla", "#7BA3AB"], ["Gladina", "#82AE85"]];
 export const SKUPINE: [string, string[]][] = [
   ["Vse", []],
@@ -67,7 +60,7 @@ export const slicica = (i: Vsebina, thumbs: Record<string, string> = {}) =>
 
 const MEJA = [5, 10, Infinity];
 /** Točke za priporočilo: potreba, del dneva, razpoložljiv čas, izkušnje in dostop. Nepripravljene so vedno zadaj. */
-function tocke(i: Vsebina, potreba: number, cas: Cas, o: Odgovori, odprta: boolean) {
+export function tocke(i: Vsebina, potreba: number, cas: Cas, o: Odgovori, odprta: boolean) {
   const p = potrebe(i);
   const slug = normalizeCategory(i.category);
   const d = i.day_parts?.length ? i.day_parts : (PRIVZETI_DEL[slug] ?? ["dan", "vecer"]);
@@ -91,8 +84,6 @@ export function razvrsti(v: Vsebina[], potreba: number, cas: Cas, o: Odgovori, o
     .sort((a, b) => b.t - a.t || a.i.title.localeCompare(b.i.title, "sl"))
     .map((x) => x.i);
 }
-/** Osebni načrt: tri vaje za izbrani čas in razpoložljive minute. */
-export const trije = (v: Vsebina[], o: Odgovori, odprta: (i: Vsebina) => boolean) => razvrsti(v, o.n, CASI[o.kd]!, o, odprta).slice(0, 3);
 export const povzetek = (o: Odgovori) =>
   `Tvoj cilj: ${POTREBE[o.n]!.toLowerCase()}. Najraje vadiš ${["zjutraj", "čez dan", "zvečer", "ponoči"][o.kd]}, na voljo pa imaš ${["pet minut", "deset minut", "vsaj dvajset minut"][o.dl]}.`;
 export const dniZVajo = (n: number) => (n === 0 ? "Ta teden še ni opravljene vaje." : `Ta teden: ${n} ${["dan", "dneva", "dnevi", "dnevi"][n - 1] ?? "dni"} z vajo.`);

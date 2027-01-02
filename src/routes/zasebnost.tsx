@@ -11,7 +11,7 @@ function Zasebnost() {
       <h2>Kdo upravlja podatke?</h2>
       <p>Five Lines Interactive, Matic Meško s.p., Borštnikova ulica 33, 2000 Maribor, Slovenija. Pišeš nam lahko na <a href="mailto:hello@carify.app">hello@carify.app</a>.</p>
       <h2>Katere podatke hranimo?</h2>
-      <p>Ime, e-naslov in podatke za prijavo, odgovore iz uvodne ankete, opravljene in shranjene vaje ter paket. Potrebujemo jih, da ti lahko ponudimo osebni račun in primerne vaje.</p>
+      <p>Ime, e-naslov in podatke za prijavo, odgovore iz uvodne ankete, opravljene in shranjene vaje ter paket. Potrebujemo jih, da ti lahko ponudimo osebni račun in primerne vaje. Iz odgovorov v anketi sestavimo tvoj tedenski načrt. Za izboljšanje Carifyja gledamo tudi skupne seštevke odgovorov, v katerih ni imen.</p>
       <p>Če vpišeš e-naslov na prvi strani, ga shranimo, da lahko nadaljuješ z registracijo.</p>
       <h2>Dnevnik počutja</h2>
       <p>Zapisi o počutju so občutljivi podatki, zato jih shranimo šele, ko se s tem izrecno strinjaš. V aplikaciji jih vidiš samo ti. Posamezen zapis lahko kadar koli izbrišeš. Soglasje prekličeš v aplikaciji pod Jaz, Račun in zasebnost. Tam lahko izbrišeš tudi ves dnevnik.</p>

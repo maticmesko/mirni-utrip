@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { dniZVajo, jeStiska, PRAZNI, razvrsti, trajanjeBesedilo, trije, type Vsebina } from "@/carify/podatki";
+import { dniZVajo, jeStiska, PRAZNI, razvrsti, trajanjeBesedilo, type Vsebina } from "@/carify/podatki";
+import { sestej, type Odgovori } from "@/lib/anketa";
+import { datum, jeZastarel, pogledNacrta, sestaviNacrt } from "@/carify/nacrt";
 import { pripravljeni } from "@/carify/Programi";
 import { mapaZa, preberiKodo, vrstaPosnetka } from "@/carify/admin/skupno";
 import { delOb, potek, zacetekVaje } from "@/carify/potek";
@@ -11,6 +13,7 @@ const v = (title: string, x: Partial<Vsebina> = {}): Vsebina => ({
   difficulty: "Začetnik", needs: [0], day_parts: ["vecer"], ...x,
 });
 const vsi = () => true;
+const trije = (x: Vsebina[], o: Odgovori, f: () => boolean) => razvrsti(x, o.n, (["zora", "dan", "vecer", "noc"] as const)[o.kd]!, o, f).slice(0, 3);
 
 describe("priporočila", () => {
   it("noč in pet minut ne dasta jutranje ali daljše vaje, kadar obstaja primerna", () => {
@@ -106,5 +109,59 @@ describe("izvedbe, rutine in kode datotek", () => {
     expect(preberiKodo("zvok-014.mp3")).toEqual({ vrsta: "vsebina", koda: "zvok-014" });
     expect(preberiKodo("Umiritev pred spanjem.mp3")).toBeNull();
     expect(preberiKodo("med-001_nekdo_kratka.mp3")).toBeNull();
+  });
+});
+
+describe("sedemdnevni načrt", () => {
+  const nabor = [
+    ...Array.from({ length: 20 }, (_, i) => v(`med${i}`, { is_premium: i > 2, needs: [i % 6, 0], duration_minutes: 4 })),
+    ...Array.from({ length: 5 }, (_, i) => v(`dih${i}`, { category: "dihalne-vaje", media_type: "breathing", breath_pattern: [4, 4, 4, 4], is_premium: i > 1, needs: [0, 2] })),
+    ...Array.from({ length: 5 }, (_, i) => v(`joga${i}`, { category: "joga", media_type: "routine", is_premium: i > 1, needs: [0, 3] })),
+    ...Array.from({ length: 40 }, (_, i) => v(`zvok${i}`, { category: "zvoki", media_type: "sound", is_premium: i > 1, needs: [0, 1] })),
+  ];
+  const o: Odgovori = { n: 0, kd: 2, dl: 0, iz: 0, br: [], zv: [], s: 1 };
+  const ids = (x: Partial<Odgovori>) => sestaviNacrt(nabor, { ...o, ...x }, { premium: false }).dnevi;
+  it("ima sedem različnih dni in se ob istem semenu ne spremeni", () => {
+    expect(ids({})).toHaveLength(7);
+    expect(new Set(ids({}).flat()).size).toBe(7);
+    expect(ids({})).toEqual(ids({}));
+  });
+  it("dva z enakimi odgovori dobita različna načrta", () => {
+    expect(new Set(Array.from({ length: 50 }, (_, s) => JSON.stringify(ids({ s: s * 101 })))).size).toBeGreaterThan(48);
+  });
+  it("prvi dan je brez Premiuma vedno odprt", () => {
+    for (let s = 0; s < 40; s++) expect(nabor.find((i) => i.id === ids({ s })[0]![0])!.is_premium).toBe(false);
+  });
+  it("upošteva najljubšo vrsto in zvok kot glavno vajo le na željo", () => {
+    const joga = (x: string[][]) => x.filter((d) => d[0]!.startsWith("joga")).length;
+    expect(joga(ids({ zv: [3] }))).toBeGreaterThanOrEqual(4);
+    expect(ids({}).flat().some((x) => x.startsWith("zvok"))).toBe(false);
+    expect(ids({ zv: [2] }).flat().some((x) => x.startsWith("zvok"))).toBe(true);
+  });
+  it("več časa pomeni dve vaji, po tednu z malo vaje pa ostane ena", () => {
+    expect(ids({ dl: 2 }).every((d) => d.length === 2)).toBe(true);
+    expect(sestaviNacrt(nabor, { ...o, dl: 2 }, { premium: true, teden: 1, prej: [] }).dnevi.every((d) => d.length === 1)).toBe(true);
+  });
+  it("pet minut ostane pet minut, tudi če se mora kratka vaja ponoviti", () => {
+    const malo = [v("a"), v("b"), v("c", { duration_minutes: 9 })];
+    expect(sestaviNacrt(malo, o, { premium: true }).dnevi.flat()).not.toContain("c");
+  });
+  it("opravljena vaja obkljuka eno ponovitev, po sedmih dneh načrt poteče", () => {
+    const n = { od: datum(), teden: 0, dnevi: [["med1"], ["med1"], ["med2"]] };
+    const x = pogledNacrta(n, nabor, [{ content_id: "med1", completed_at: new Date().toISOString() }]);
+    expect(x.map((d) => d.vaje[0]!.opravljena)).toEqual([true, false, false]);
+    expect(jeZastarel(n, nabor)).toBe(false);
+    expect(jeZastarel(n, nabor, new Date(Date.now() + 7 * 86_400_000))).toBe(true);
+    expect(jeZastarel(n, nabor.filter((i) => i.id !== "med2"))).toBe(true);
+  });
+});
+
+describe("rezultati ankete", () => {
+  it("sešteje eno in več izbir ter preskočene", () => {
+    const s = sestej([{ n: 1, br: [0, 4], kd: 2, dl: 0, iz: 0, zv: [] }, { n: 1, kd: 2, dl: 1, iz: 0 }, null]);
+    expect([s.izpolnili, s.brez]).toEqual([2, 1]);
+    expect(s.stevci.n.n[1]).toBe(2);
+    expect(s.stevci.br).toEqual({ odgovorili: 1, n: [1, 0, 0, 0, 1, 0] });
+    expect(s.stevci.zv.odgovorili).toBe(0);
   });
 });

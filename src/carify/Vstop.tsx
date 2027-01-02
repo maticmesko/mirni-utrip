@@ -1,14 +1,17 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { javniKatalog } from "@/lib/katalog.functions";
 import { Ogrodje } from "./Ogrodje";
-import { Nacrt, Uvod } from "./pogledi/Zasloni";
+import { Uvod } from "./pogledi/Zasloni";
 import { Logo } from "./Logo";
-import { ANKETA, CRTA, jePripravljena, KLJUCI, napakaPrijave, opisVrstice, pil, POTREBE, povzetek, PRAZNI, preberi, slicica, trije, zapisi, type Odgovori, type Vsebina } from "./podatki";
+import { NIC_POSEBNEGA } from "@/lib/anketa";
+import { Priprava, TedenskiNacrt } from "./TedenskiNacrt";
+import { novoSeme, pogledNacrta, sestaviNacrt } from "./nacrt";
+import { ANKETA, baza, jePripravljena, napakaPrijave, pil, povzetek, preberi, zapisi, type Odgovori, type Vsebina } from "./podatki";
 
 export function Okvir({ naslov, opis, children }: { naslov: string; opis?: string; children: ReactNode }) {
   return (
@@ -59,45 +62,74 @@ export function Registracija({ onNazaj }: { onNazaj?: () => void }) {
   );
 }
 
-/** Štiri vprašanja, osebni načrt in račun. Prijavljen uporabnik po načrtu nadaljuje v aplikacijo. */
+const PRIPRAVA = ANKETA.length;
+type Osnutek = Odgovori & { br: number[]; zv: number[] };
+/** Nič ni izbrano vnaprej, sicer bi rezultati ankete kazali privzete odgovore. */
+const NEIZBRANO: Osnutek = { n: -1, br: [], kd: -1, dl: -1, iz: -1, zv: [] };
+const osnutek = (o?: Odgovori | null): Osnutek => (o ? { n: o.n, br: o.br ?? [], kd: o.kd, dl: o.dl, iz: o.iz, zv: o.zv ?? [] } : NEIZBRANO);
+
+/** Vprašanja, priprava, sedemdnevni načrt in račun. Prijavljen uporabnik po načrtu nadaljuje v aplikacijo. */
 export function Anketa() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [ko, setKo] = useState(0);
-  const [o, setO] = useState<Odgovori>(() => preberi().odgovori ?? PRAZNI);
+  const [o, setO] = useState<Osnutek>(() => osnutek(preberi().odgovori));
+  const [seme, setSeme] = useState(novoSeme);
   const [prijavljen, setPrijavljen] = useState(false);
   const katalog = useServerFn(javniKatalog);
-  useEffect(() => void supabase.auth.getSession().then(({ data }) => setPrijavljen(!!data.session)), []);
+  useEffect(() => void supabase.auth.getSession().then(async ({ data }) => {
+    const id = data.session?.user.id;
+    setPrijavljen(!!id);
+    if (!id || preberi().odgovori) return;
+    // Kdor spreminja načrt, začne pri svojih zadnjih odgovorih.
+    const { data: p } = await baza.from("profiles").select("onboarding_answers").eq("user_id", id).maybeSingle();
+    if (p?.onboarding_answers) setO((x) => (x === NEIZBRANO ? osnutek(p.onboarding_answers) : x));
+  }), []);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search).get("paket");
     if (p === "premium" || p === "letno") zapisi({ paket: p });
   }, []);
   const vsebine = useQuery({ queryKey: ["cf-nacrt"], queryFn: async (): Promise<Vsebina[]> => katalog() });
-  const naprej = async () => {
-    zapisi({ odgovori: o });
-    if (!prijavljen) return setKo(5);
+  const vse = useMemo(() => (vsebine.data ?? []).filter(jePripravljena), [vsebine.data]);
+  const odgovori = useMemo<Odgovori>(() => ({ ...o, s: seme }), [o, seme]);
+  const dnevi = useMemo(() => (ko > PRIPRAVA ? pogledNacrta(sestaviNacrt(vse, odgovori, { premium: false }), vse, []) : []), [ko, vse, odgovori]);
+  const naprej = () => {
+    zapisi({ odgovori });
+    if (!prijavljen) return setKo(PRIPRAVA + 2);
+    qc.removeQueries({ queryKey: ["cf-profil"] });
     void navigate({ to: "/app" });
   };
-  if (ko === 5) return <Registracija onNazaj={() => setKo(4)} />;
-  if (ko === 4) {
-    const nac = trije((vsebine.data ?? []).filter(jePripravljena), o, (i) => !i.is_premium).map((i, j) => ({
-      kljuc: i.id, k: ["Prva vaja", "Druga vaja", "Tretja vaja"][j], t: i.title, m: opisVrstice(i), img: slicica(i), zn: !slicica(i), bt: j ? CRTA : "0", go: () => void naprej(),
-    }));
-    return (
-      <Ogrodje prizor="vecer" lega={[38, 0.8, 1, 0.1]}>
-        <main className="vst cf-zaslon"><Nacrt v={{ naP: povzetek(o), nac, zacni: () => void naprej(), go: { uvod: () => setKo(0) } }} /></main>
-      </Ogrodje>
-    );
-  }
+  if (ko === PRIPRAVA + 2) return <Registracija onNazaj={() => setKo(o.n < 0 || o.iz < 0 ? 0 : PRIPRAVA + 1)} />;
+  if (ko >= PRIPRAVA) return (
+    <Ogrodje prizor="vecer" lega={ko === PRIPRAVA ? [39, 0.72, 1, 0.3] : [38, 0.8, 0.5, 0.5]}>
+      <main className="vst cf-zaslon" key={ko}>
+        {ko === PRIPRAVA
+          ? <Priprava o={odgovori} stevilo={vse.length} pripravljeno={vsebine.isSuccess && vse.length > 0} napaka={vsebine.isError || (vsebine.isSuccess && !vse.length)} onPonovi={() => void vsebine.refetch()} onKonec={() => setKo(PRIPRAVA + 1)} />
+          : <TedenskiNacrt naslov="Tvoj prvi teden." opis={povzetek(odgovori)} dnevi={dnevi} zaklenjena={(i) => i.is_premium} onVaja={naprej} gumb={{ t: prijavljen ? "Začni" : "Shrani moj načrt", go: naprej }} onSpremeni={() => setKo(0)} />}
+      </main>
+    </Ogrodje>
+  );
   const A = ANKETA[ko]!;
-  const k = KLJUCI[ko]!;
+  const izbrano = (i: number) => { const x = o[A.k]; return Array.isArray(x) ? x.includes(i) : x === i; };
+  const izberi = (i: number) => setO((x) => {
+    const zdaj = x[A.k];
+    if (!Array.isArray(zdaj)) return { ...x, [A.k]: i };
+    if (zdaj.includes(i)) return { ...x, [A.k]: zdaj.filter((y) => y !== i) };
+    // »Nič posebnega« se izključuje z drugimi odgovori.
+    const sama = A.k === "br" && i === NIC_POSEBNEGA;
+    return { ...x, [A.k]: sama ? [i] : [...zdaj.filter((y) => A.k !== "br" || y !== NIC_POSEBNEGA), i].sort() };
+  });
+  const zadnje = ko === PRIPRAVA - 1;
   return (
     <Ogrodje prizor="vecer" lega={[39, 0.72, 1, 0.06]}>
       <main className="vst cf-zaslon" key={ko}>
         <Uvod v={{
-          aV: A[0], aP: A[1], aG: ko === 3 ? "Pripravi moj načrt" : "Naprej", aN: ko ? "Nazaj" : prijavljen ? "Zapri" : "Preskoči", koT: `Vprašanje ${ko + 1} od 4`,
-          ank: A[2].map((t, i) => ({ t, go: () => setO({ ...o, [k]: i }), ...pil(o[k] === i) })),
-          pike: [0, 1, 2, 3].map((i) => ({ w: i === ko ? "24px" : "8px", o: i <= ko ? 1 : 0.4 })),
-          aNaprej: () => setKo(ko + 1), aNazaj: () => (ko ? setKo(ko - 1) : prijavljen ? void navigate({ to: "/app" }) : setKo(5)),
+          aV: A.t, aP: A.p, vec: A.vec, caka: !A.vec && (o[A.k] as number) < 0,
+          aG: zadnje ? "Pripravi moj načrt" : "Naprej", aN: ko ? "Nazaj" : prijavljen ? "Zapri" : "Preskoči", koT: `Vprašanje ${ko + 1} od ${PRIPRAVA}`,
+          ank: A.m.map((t, i) => ({ t, go: () => izberi(i), ...pil(izbrano(i)) })),
+          pike: ANKETA.map((_, i) => ({ w: i === ko ? "24px" : "8px", o: i <= ko ? 1 : 0.4 })),
+          aNaprej: () => { if (zadnje) setSeme(novoSeme()); setKo(ko + 1); },
+          aNazaj: () => (ko ? setKo(ko - 1) : prijavljen ? void navigate({ to: "/app" }) : setKo(PRIPRAVA + 2)),
         }} />
       </main>
     </Ogrodje>

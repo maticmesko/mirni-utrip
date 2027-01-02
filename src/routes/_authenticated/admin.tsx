@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { NaloziVec } from "@/carify/admin/NaloziVec";
 import { MnenjaAdmin } from "@/carify/admin/MnenjaAdmin";
 import { ProgramiAdmin } from "@/carify/admin/ProgramiAdmin";
+import { AnketaAdmin } from "@/carify/admin/AnketaAdmin";
 import { PlacilaAdmin } from "@/carify/admin/PlacilaAdmin";
 import { KATEGORIJE, mapaZa } from "@/carify/admin/skupno";
 import { Potrdi, type Vprasanje } from "@/carify/Okna";
@@ -72,7 +73,7 @@ type Item = {
 const DIFFICULTIES = ["Začetnik", "Srednji", "Napredni"];
 
 function AdminPage() {
-  const [tab, setTab] = useState<"content" | "upload" | "programs" | "reviews" | "payments">("content");
+  const [tab, setTab] = useState<"content" | "upload" | "programs" | "survey" | "reviews" | "payments">("content");
   return (
     <div className="min-h-screen bg-background"><div className="mx-auto max-w-4xl px-5 pt-6 pb-10">
       <div className="flex items-center gap-3">
@@ -86,7 +87,7 @@ function AdminPage() {
       </div>
 
       <div className="mt-6 flex max-w-full overflow-x-auto rounded-full bg-card p-1 shadow-sm">
-        {(["content", "upload", "programs", "reviews", "payments"] as const).map((t) => (
+        {(["content", "upload", "programs", "survey", "reviews", "payments"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -94,13 +95,13 @@ function AdminPage() {
               tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground"
             }`}
           >
-            {{ content: "Vsebine", upload: "Naloži posnetke", programs: "Programi", reviews: "Mnenja", payments: "Plačila" }[t]}
+            {{ content: "Vsebine", upload: "Naloži posnetke", programs: "Programi", survey: "Anketa", reviews: "Mnenja", payments: "Plačila" }[t]}
           </button>
         ))}
       </div>
 
       <div className="mt-6">
-        {tab === "content" ? <ContentAdmin /> : tab === "upload" ? <NaloziVec /> : tab === "programs" ? <ProgramiAdmin /> : tab === "reviews" ? <MnenjaAdmin /> : <PlacilaAdmin />}
+        {tab === "content" ? <ContentAdmin /> : tab === "upload" ? <NaloziVec /> : tab === "programs" ? <ProgramiAdmin /> : tab === "survey" ? <AnketaAdmin /> : tab === "reviews" ? <MnenjaAdmin /> : <PlacilaAdmin />}
       </div>
     </div></div>
   );
