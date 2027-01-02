@@ -1,9 +1,7 @@
-import { createServerFn } from "@tanstack/react-start";
-
 export type JavnaMnenja = { izjave: { besedilo: string; ime: string; kraj: string }[]; ocena: number | null; stevilo: number };
 
 /** Prvo stran napolnijo samo prava, odobrena mnenja s privolitvijo. Ocena se pokaže od desete naprej. */
-export const javnaMnenja = createServerFn({ method: "GET" }).handler(async (): Promise<JavnaMnenja> => {
+export async function javnaMnenja(): Promise<JavnaMnenja> {
   const prazno: JavnaMnenja = { izjave: [], ocena: null, stevilo: 0 };
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -24,4 +22,4 @@ export const javnaMnenja = createServerFn({ method: "GET" }).handler(async (): P
     console.error("javnaMnenja", e);
     return prazno;
   }
-});
+}

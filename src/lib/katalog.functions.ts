@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { hasActivePremium } from "@/lib/access";
-import { javnaMnenja, type JavnaMnenja } from "@/lib/mnenja.functions";
-import { stanjePlacil } from "@/lib/placila.functions";
+import type { JavnaMnenja } from "@/lib/mnenja.server";
 import { CONTENT_COLUMNS, hasRecording, normalizeCategory, zaKatalog, type ContentItem, type KatalogVsebina } from "@/lib/content";
 
 export type PrvaStranPodatki = {
@@ -13,8 +12,10 @@ export type PrvaStranPodatki = {
 /** Vse za prvo stran: pravi katalog in ena brezplačna meditacija, ki jo lahko vsak posluša v celoti. */
 export const prvaStran = createServerFn({ method: "GET" }).handler(async (): Promise<PrvaStranPodatki> => {
   const { izvor } = await import("@/lib/izvor.server");
-  const [mnenja, placila] = await Promise.all([javnaMnenja(), stanjePlacil()]);
-  const izhod: PrvaStranPodatki = { mnenja, vsebine: [], placila: placila.vklopljena, izvor: izvor(), vzorec: null };
+  const { javnaMnenja } = await import("@/lib/mnenja.server");
+  const { placilaVklopljena } = await import("@/lib/stripe.server");
+  const mnenja = await javnaMnenja();
+  const izhod: PrvaStranPodatki = { mnenja, vsebine: [], placila: placilaVklopljena(), izvor: izvor(), vzorec: null };
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin.from("content_items").select(CONTENT_COLUMNS).limit(300);

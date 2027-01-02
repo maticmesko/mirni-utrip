@@ -1,4 +1,4 @@
-import type { JavnaMnenja } from "@/lib/mnenja.functions";
+import type { JavnaMnenja } from "@/lib/mnenja.server";
 
 export function Mnenja({ m }: { m: JavnaMnenja }) {
   return (
