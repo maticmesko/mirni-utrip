@@ -110,7 +110,7 @@ const STISKA =
 export const jeStiska = (t: string) => STISKA.test(t);
 
 const KLJUC = "carify_odgovori";
-export type IzbranPaket = "premium" | "dozivljenjsko";
+export type IzbranPaket = "premium" | "letno";
 export type Shramba = { email?: string; odgovori?: Odgovori; paket?: IzbranPaket };
 export function preberi(): Shramba {
   try {

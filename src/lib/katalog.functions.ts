@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { hasActivePremium } from "@/lib/access";
 import type { JavnaMnenja } from "@/lib/mnenja.server";
@@ -41,6 +42,19 @@ export const javniKatalog = createServerFn({ method: "GET" }).handler(async (): 
   const { beriKatalog } = await import("@/lib/katalog.server");
   return beriKatalog(false);
 });
+
+/** Povezava do posnetka za obiskovalca brez računa: samo za brezplačne vsebine. */
+export const javniPosnetek = createServerFn({ method: "POST" })
+  .inputValidator((x: unknown) => z.object({ contentId: z.string().uuid() }).parse(x))
+  .handler(async ({ data }): Promise<{ ok: true; url: string } | { ok: false }> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: i } = await supabaseAdmin.from("content_items").select("is_premium, media_url").eq("id", data.contentId).maybeSingle();
+    const pot = i?.media_url?.trim();
+    if (!i || i.is_premium || !pot) return { ok: false };
+    if (/^https?:\/\//i.test(pot)) return { ok: true, url: pot };
+    const { data: p } = await supabaseAdmin.storage.from("content-media").createSignedUrl(pot, 6 * 3600);
+    return p?.signedUrl ? { ok: true, url: p.signedUrl } : { ok: false };
+  });
 
 /** Katalog za aplikacijo: dostop preverimo na strežniku. */
 export const mojKatalog = createServerFn({ method: "GET" })

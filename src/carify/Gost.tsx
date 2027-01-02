@@ -1,0 +1,109 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { javniPosnetek } from "@/lib/katalog.functions";
+import { jeDihanje, jeOdprta, jeZapis, type KatalogVsebina } from "@/lib/content";
+import { useDihanje, V478, type Vzorec } from "./dihanje";
+import { Logo } from "./Logo";
+import { Okno } from "./Okna";
+import { Ogrodje } from "./Ogrodje";
+import { delDneva, min, opisVrstice, POTREBE, potrebe, PRAZNI, PREDVAJAJ, PREMOR, razvrsti, slicica } from "./podatki";
+import { Dihanje } from "./pogledi/Zasloni";
+
+const naVoljo = (i: KatalogVsebina) => !i.is_premium && jeOdprta(i) && !jeZapis(i) && i.media_type !== "video";
+
+/** Knjižnica brez računa: brezplačne vaje se odprejo takoj, račun ponudimo šele po vaji. */
+export function GostKnjiznica({ vsebine, za, vaja, onIzbira }: { vsebine: KatalogVsebina[]; za?: number; vaja?: string; onIzbira: (x: { za?: number; vaja?: string }) => void }) {
+  const izbrana = vsebine.find((i) => i.id === vaja && naVoljo(i));
+  const [konec, setKonec] = useState(false);
+  const seznam = za === undefined
+    ? [...vsebine].sort((a, b) => Number(naVoljo(b)) - Number(naVoljo(a)) || Number(jeOdprta(b)) - Number(jeOdprta(a)))
+    : razvrsti(vsebine.filter((i) => potrebe(i).includes(za)), za, "dan", { ...PRAZNI, n: za, dl: 2 }, (i) => !i.is_premium);
+  const zapri = () => onIzbira({ za });
+  return (
+    <Ogrodje prizor={izbrana ? "gora" : "gozd"} lega={[38, 0.7, 1, izbrana ? 0.1 : 0.42]}>
+      <main className="vst cf-zaslon" key={izbrana?.id ?? "seznam"}>
+        {izbrana ? (
+          jeDihanje(izbrana)
+            ? <GostDihanje i={izbrana} onZapri={zapri} onKonec={() => setKonec(true)} />
+            : <GostZvok i={izbrana} onZapri={zapri} onKonec={() => setKonec(true)} />
+        ) : (
+          <div className="sc cf-gost">
+            <a href="/" aria-label="Carify, na prvo stran"><Logo sirina={112} /></a>
+            <h1>Knjižnica.</h1>
+            <p>Brezplačne vaje odpreš takoj, brez računa.</p>
+            <div className="sc cf-zetoni" role="group" aria-label="Kaj danes potrebuješ?">
+              <button type="button" aria-pressed={za === undefined} onClick={() => onIzbira({})}>Vse</button>
+              {POTREBE.map((t, n) => <button key={t} type="button" aria-pressed={za === n} onClick={() => onIzbira({ za: n })}>{t}</button>)}
+            </div>
+            <ul>
+              {seznam.map((i) => {
+                const gre = naVoljo(i);
+                const img = slicica(i);
+                const vsebina = <><span className="cf-slicica">{img ? <img src={img} alt="" /> : <Trikotnik />}</span><span><b>{i.title}</b><small>{opisVrstice(i)}</small></span></>;
+                return (
+                  <li key={i.id}>
+                    {gre ? <button type="button" onClick={() => onIzbira({ za, vaja: i.id })}>{vsebina}<em>Začni</em></button>
+                      : i.is_premium ? <a href="/#paketi">{vsebina}<em>Premium</em></a>
+                      : jeZapis(i) ? <a href="/onboarding">{vsebina}<em>Z računom</em></a>
+                      : <div>{vsebina}<em>Kmalu</em></div>}
+                  </li>
+                );
+              })}
+            </ul>
+            <a href="/onboarding" className="cf-gumb">Ustvari brezplačen račun</a>
+            <a href="/auth" className="cf-tiho">Že imam račun</a>
+          </div>
+        )}
+        {konec && (
+          <Okno naslov="Vaja je končana." onZapri={() => { setKonec(false); zapri(); }}>
+            <p>Z brezplačnim računom dobiš osebni načrt, dnevnik počutja in pregled opravljenih vaj.</p>
+            <a href="/onboarding" className="cf-gumb" style={{ color: "#14261C", textDecoration: "none" }}>Ustvari brezplačen račun</a>
+          </Okno>
+        )}
+      </main>
+    </Ogrodje>
+  );
+}
+
+const Trikotnik = () => <svg width="28" height="28" viewBox="38 38 124 124" aria-hidden="true" fill="#FFF"><path d="M100 40 118 76H82Z" /><path d="M77 85.5H123L130.5 100.5H69.5Z" /><path d="M65 110.5H135L142.5 125.5H57.5Z" /><path d="M52.5 135H147.5L160 160H40Z" /></svg>;
+
+type Del = { i: KatalogVsebina; onZapri: () => void; onKonec: () => void };
+
+function GostDihanje({ i, onZapri, onKonec }: Del) {
+  const x = i.breath_pattern;
+  const vzorec: Vzorec = x && x.length >= 3 ? [x[0]!, x[1]!, x[2]!, x[3] ?? 0] : V478;
+  const krogi = Math.max(1, Math.round((i.duration_minutes * 60) / vzorec.reduce((a, b) => a + b, 0)));
+  const br = useDihanje({ vzorec, krogi, naslov: i.title, opis: "Ko se trikotnik razpre, vdihni.", mirno: `Trajanje: ${i.duration_minutes} min.`, onKonec });
+  return <Dihanje v={{ ...br, cs: br.on ? "60px" : "17px", cl: br.on ? "-.04em" : "0", ustaviD: onZapri }} />;
+}
+
+function GostZvok({ i, onZapri, onKonec }: Del) {
+  const posnetek = useServerFn(javniPosnetek);
+  const a = useRef<HTMLAudioElement>(null);
+  const [url, setUrl] = useState("");
+  const [igra, setIgra] = useState(false);
+  const [t, setT] = useState(0);
+  const [d, setD] = useState(i.duration_minutes * 60);
+  useEffect(() => {
+    let ziv = true;
+    posnetek({ data: { contentId: i.id } }).then((r) => { if (!ziv) return; if (r.ok) setUrl(r.url); else toast.error("Posnetka trenutno ni mogoče predvajati."); }).catch(() => ziv && toast.error("Posnetka trenutno ni mogoče predvajati."));
+    return () => { ziv = false; };
+  }, [i.id, posnetek]);
+  const preklopi = () => {
+    if (!a.current || !url) return;
+    if (igra) a.current.pause();
+    else void a.current.play().catch(() => toast.error("Posnetka ni bilo mogoče predvajati. Poskusi znova."));
+  };
+  return (
+    <div className="cf-gostzvok">
+      <button type="button" className="cf-nazaj" onClick={onZapri}>Zapri</button>
+      <h1>{i.title}</h1>
+      <p>{opisVrstice(i)}</p>
+      {url && <audio ref={a} src={url} autoPlay onPlay={() => setIgra(true)} onPause={() => setIgra(false)} onEnded={onKonec} onTimeUpdate={(e) => setT(e.currentTarget.currentTime)} onDurationChange={(e) => Number.isFinite(e.currentTarget.duration) && setD(e.currentTarget.duration)} />}
+      <input type="range" className="rg" aria-label="Položaj v posnetku" min={0} max={Math.max(1, Math.round(d))} value={Math.round(t)} onChange={(e) => { if (a.current) a.current.currentTime = Number(e.target.value); }} style={{ "--t": `linear-gradient(to right,#FFE3B8 ${(t / Math.max(1, d)) * 100}%,rgba(255,255,255,.3) 0)`, "--k": "#FFE3B8" } as CSSProperties} />
+      <div><span>{min(t)}</span><span>{min(Math.max(0, d - t))}</span></div>
+      <button type="button" className="cf-igraj" disabled={!url} onClick={preklopi} aria-label={igra ? "Ustavi" : "Predvajaj"}><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={igra ? PREMOR : PREDVAJAJ} /></svg></button>
+    </div>
+  );
+}

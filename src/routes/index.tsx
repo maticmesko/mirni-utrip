@@ -8,10 +8,12 @@ import { prvaStran } from "@/lib/katalog.functions";
 import { useDihanje, V478 } from "@/carify/dihanje";
 import { zapisi, CRTA, opisVrstice, PRAZNI, PREDVAJAJ, PREMOR, potrebe, razvrsti, slicica, min } from "@/carify/podatki";
 import { Mnenja } from "@/carify/Mnenja";
+import { Ekipa, PaketiStran } from "@/carify/Prodaja";
+import { jeOdprta, jeZapis, normalizeCategory } from "@/lib/content";
 import * as P from "@/carify/pogledi/Pristajalna";
 
 const NASLOV = "Carify – Pet minut zase. Vsak dan.";
-const OPIS = "Meditacije, dihalne vaje in zvoki za spanje v slovenščini. Začni brezplačno.";
+const OPIS = "Vodene meditacije v slovenščini, sproščujoči zvoki in dihalne vaje. Začni brezplačno in brez kartice.";
 export const Route = createFileRoute("/")({
   loader: () => prvaStran(),
   head: ({ loaderData }) => {
@@ -35,7 +37,7 @@ function PrvaStran() {
   const { mnenja, vsebine, placila, vzorec } = Route.useLoaderData();
   const lead = useServerFn(captureLead);
   const [w, setW] = useState(0);
-  const [q, setQ] = useState(0);
+  const [q, setQ] = useState(-1);
   const [mail, setMail] = useState("");
   const [zv, setZv] = useState(-1);
   const zvok = useRef<HTMLAudioElement | null>(null);
@@ -44,6 +46,10 @@ function PrvaStran() {
   const br = useDihanje({ vzorec: V478, krogi: 1, naslov: "Zadihaj z\u00a0nami.", opis: "Ko se trikotnik razpre, vdihni. Ko se zapre, izdihni.", mirno: "En krog traja 19 sekund." });
 
   const igra = zv >= 0;
+  const naVoljo = (i: (typeof vsebine)[number]) => !i.is_premium && jeOdprta(i) && !jeZapis(i);
+  const prva = vsebine.find(naVoljo);
+  // Število pokažemo šele, ko je posnetih vsaj pet meditacij, in vedno iz prave knjižnice.
+  const meditacij = vsebine.filter((i) => normalizeCategory(i.category) === "meditacije" && jeOdprta(i)).length;
   // Prizori, ki jih ni na zaslonu, mirujejo, da stran ne troši baterije.
   useEffect(() => {
     const io = new IntersectionObserver((l) => l.forEach((e) => e.target.toggleAttribute("data-miruje", !e.isIntersecting)), { rootMargin: "80px" });
@@ -69,8 +75,11 @@ function PrvaStran() {
   };
   const v: Record<string, unknown> = {
     ...br, cs: br.on ? "72px" : "20px", cl9: br.on ? "-.04em" : "0", ch: br.on ? "80px" : "1.55",
+    podnaslov: vzorec?.meditacija ? "Vodene meditacije v slovenščini, sproščujoči zvoki in dihalne vaje. Začni s prvo meditacijo brezplačno." : "Vodene meditacije v slovenščini, sproščujoči zvoki in dihalne vaje. Prvo vajo preizkusi takoj, brez računa.",
+    zaupanje: meditacij >= 5 ? `${meditacij} meditacij v slovenščini. Začneš brezplačno. Brez kartice.` : "V slovenščini. Brezplačno. Brez kartice.",
+    prva: prva ? `/knjiznica?vaja=${prva.id}` : "/knjiznica", knj: `/knjiznica?za=${w}`,
     zvJe: !!vzorec, zvI: igra, zvP: igra && dolzina ? `${((zv / dolzina) * 100).toFixed(1)}%` : "0%", zvD: igra ? PREMOR : PREDVAJAJ,
-    zvT: igra ? `${vzorec?.naslov}, ${min(Math.max(0, dolzina - zv))}` : vzorec?.meditacija ? "Poskusi meditacijo" : "Poslušaj posnetek",
+    zvT: igra ? `${vzorec?.naslov}, ${min(Math.max(0, dolzina - zv))}` : vzorec?.meditacija ? "Poslušaj meditacijo" : "Poslušaj posnetek",
     zvG: () => {
       const a = zvok.current;
       if (!a) return;
@@ -79,10 +88,9 @@ function PrvaStran() {
     },
     vrs: razvrsti(vsebine.filter((i) => potrebe(i).includes(w)), w, "dan", { ...PRAZNI, n: w, kd: 1, dl: 2, iz: 1 }, (i) => !i.is_premium).slice(0, 3).map((i, j) => {
       const img = slicica(i);
-      return { kljuc: i.id, t: i.title, m: opisVrstice(i), img, zn: !img, lock: i.is_premium, free: !i.is_premium, a: i.is_premium ? "Premium" : "Brezplačno", bt: j ? CRTA : "0" };
+      return { kljuc: i.id, t: i.title, m: opisVrstice(i), img, zn: !img, lock: i.is_premium, free: naVoljo(i), a: i.is_premium ? "Premium" : naVoljo(i) ? "Predvajaj" : "Kmalu",
+        href: i.is_premium ? "#paketi" : naVoljo(i) ? `/knjiznica?vaja=${i.id}` : `/knjiznica?za=${w}`, bt: j ? CRTA : "0" };
     }),
-    pakO: placila ? "Za brezplačni paket ne potrebuješ plačilne kartice." : "Brezplačni paket je na voljo zdaj. Premium pripravljamo.",
-    pakG1: placila ? "Izberi Premium" : "Obvesti me", pakG2: placila ? "Izberi doživljenjski paket" : "Obvesti me",
     pakF: placila ? "V aplikaciji odpri Jaz, nato Račun in zasebnost. Premium ti ostane do konca plačanega obdobja." : "Nakup še ni mogoč. Ko bo, bo naročnino mogoče kadar koli odpovedati v računu.",
     mail, setMail: (e: ChangeEvent<HTMLInputElement>) => setMail(e.target.value), prijavi,
   };
@@ -92,9 +100,9 @@ function PrvaStran() {
   return (
     <main id="vrh" className="cf-stran">
       {vzorec && <audio ref={zvok} src={vzorec.url} preload="none" onPlay={(e) => setZv(e.currentTarget.currentTime)} onPause={() => setZv(-1)} onEnded={() => setZv(-1)} onDurationChange={(e) => setDolzina(e.currentTarget.duration || 0)} onTimeUpdate={(e) => !e.currentTarget.paused && setZv(e.currentTarget.currentTime)} />}
-      <P.Vrh v={v} /><P.Uvodnik v={v} /><P.KajIsces v={v} /><P.Aplikacija v={v} /><P.ZadihajZNami v={v} />
+      <P.Vrh v={v} /><P.KajIsces v={v} /><P.Aplikacija v={v} /><P.ZadihajZNami v={v} />
       {mnenja.izjave.length >= 3 && <Mnenja m={mnenja} />}
-      <P.PaketiStran v={v} /><P.Vprasanja v={v} /><P.Zakljucek v={v} />
+      <Ekipa /><PaketiStran placila={placila} /><P.Vprasanja v={v} /><P.Zakljucek v={v} />
     </main>
   );
 }

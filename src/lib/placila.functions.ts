@@ -14,24 +14,22 @@ export const stanjePlacil = createServerFn({ method: "GET" }).handler(async () =
 
 export const zacniNakup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((x: unknown) => z.object({ paket: z.enum(["premium", "dozivljenjsko"]) }).parse(x))
+  .inputValidator((x: unknown) => z.object({ paket: z.enum(["premium", "letno"]) }).parse(x))
   .handler(async ({ data, context }) => {
     const S = await import("@/lib/stripe.server");
     if (!S.placilaVklopljena()) return napaka("Plačila še niso na voljo.");
     const { data: sub } = await context.supabase.from("subscriptions").select("*").eq("user_id", context.userId).maybeSingle();
-    if (sub?.plan_type === "lifetime") return napaka("Doživljenjski dostop že imaš.");
-    if (data.paket === "premium" && hasActivePremium(sub)) return napaka("Premium že imaš.");
+    if (hasActivePremium(sub)) return napaka("Premium že imaš.");
     const { izvor: naslov } = await import("@/lib/izvor.server");
     const izvor = naslov();
     const meta = { user_id: context.userId, app: "carify", paket: data.paket };
     try {
-      const mesecno = S.PAKETA[data.paket].mesecno;
       const email = (context.claims as { email?: string }).email;
       const seja = await S.stripe("POST", "checkout/sessions", {
-        mode: mesecno ? "subscription" : "payment", locale: "sl", client_reference_id: context.userId, metadata: meta,
+        mode: "subscription", locale: "sl", client_reference_id: context.userId, metadata: meta,
         line_items: { 0: { price: await S.cena(data.paket), quantity: 1 } },
         ...(sub?.stripe_customer_id ? { customer: sub.stripe_customer_id } : email ? { customer_email: email } : {}),
-        ...(mesecno ? { subscription_data: { metadata: meta } } : { payment_intent_data: { metadata: meta }, ...(sub?.stripe_customer_id ? {} : { customer_creation: "always" }) }),
+        subscription_data: { metadata: meta },
         custom_text: { submit: { message: `Z nakupom sprejmeš pogoje uporabe: ${izvor}/pogoji. V 14 dneh lahko odstopiš od nakupa.` } },
         success_url: `${izvor}/app/paywall?placilo={CHECKOUT_SESSION_ID}`, cancel_url: `${izvor}/app/paywall`,
       });
@@ -64,7 +62,7 @@ export const nastaviObnavljanje = createServerFn({ method: "POST" })
   .inputValidator((x: unknown) => z.object({ odpovej: z.boolean() }).parse(x))
   .handler(async ({ data, context }) => {
     const { data: sub } = await context.supabase.from("subscriptions").select("stripe_subscription_id, plan_type").eq("user_id", context.userId).maybeSingle();
-    if (!sub?.stripe_subscription_id || sub.plan_type !== "premium_monthly") return napaka("Nimaš mesečne naročnine.");
+    if (!sub?.stripe_subscription_id || sub.plan_type !== "premium_monthly") return napaka("Nimaš aktivne naročnine.");
     const S = await import("@/lib/stripe.server");
     try {
       await S.stripe("POST", `subscriptions/${encodeURIComponent(sub.stripe_subscription_id)}`, { cancel_at_period_end: data.odpovej });

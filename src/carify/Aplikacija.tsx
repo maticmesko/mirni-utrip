@@ -133,7 +133,7 @@ export function Aplikacija() {
   const [zap, setZap] = useState("");
   const [shranjujem, setShranjujem] = useState(false);
   const [izbranPaket] = useState(() => preberi().paket);
-  const [paket, setPaket] = useState(izbranPaket === "dozivljenjsko" ? 1 : 0);
+  const [paket, setPaket] = useState(izbranPaket === "premium" ? 0 : 1);
   const [vaja, setVaja] = useState<Vsebina | null>(null);
   const [okno, setOkno] = useState<null | "dnevnik" | "cara" | "ocena" | "programi">(null);
   const [cara, setCara] = useState<Sporocilo[]>([POZDRAV]);
@@ -463,11 +463,10 @@ export function Aplikacija() {
   const vklopljena = placila.data?.vklopljena === true;
   const [placujem, setPlacujem] = useState(false);
   const osveziDostop = () => qc.invalidateQueries({ queryKey: KLJUC_DOSTOPA });
-  const dozivljenjsko = sub?.plan_type === "lifetime";
   const kupi = async () => {
     if (placujem || placila.isLoading) return;
-    if (dozivljenjsko || (paket === 0 && placnik)) return void toast("Ta paket že imaš.");
-    const izbran = paket ? "dozivljenjsko" : "premium";
+    if (placnik) return void toast("Premium že imaš.");
+    const izbran = paket ? "letno" : "premium";
     setPlacujem(true);
     try {
       if (!vklopljena) {
@@ -502,7 +501,7 @@ export function Aplikacija() {
   }, []);
   const paketi = {
     pakO: vklopljena ? "Vse vaje in zvoki ter pogovor s\u00a0Caro." : "Nakup še ni mogoč. Izberi paket in obvestimo te, ko bo na voljo.",
-    pgo: placujem ? "Trenutek …" : !vklopljena ? "Obvesti me" : paket === 0 ? "Na plačilo, 6,99 € na mesec" : "Na plačilo, 89 €", kupi: () => void kupi(),
+    pgo: placujem ? "Trenutek …" : !vklopljena ? "Obvesti me" : paket === 0 ? "Na plačilo, 6,99 € na mesec" : "Na plačilo, 49,99 € na leto", kupi: () => void kupi(),
     ...Object.fromEntries([0, 1].flatMap((k) => { const x = pil(paket === k); return [["pa" + k, x.on], ["pr" + k, x.r], ["pg" + k, x.b], ["pc" + k, x.f], ["pp" + k, () => setPaket(k)]]; })),
   };
 
@@ -552,7 +551,7 @@ export function Aplikacija() {
     ...(seznam.length ? [{ t: "Izbriši ves dnevnik", m: "", go: () => setVprasanje({ naslov: "Izbrišem ves dnevnik?", opis: "Izbrisani bodo vsi zapisi o počutju. Povrniti jih ni mogoče.", gumb: "Izbriši dnevnik", onDa: izbrisiDnevnik }) }] : []),
     ...(jaz.data?.profil.ai_consent_at ? [{ t: "Prekliči soglasje za Caro", m: "", go: () => setVprasanje({ naslov: "Prekličem soglasje za Caro?", opis: "Cara ne bo več prejemala tvojih sporočil. Trenutni pogovor se izbriše.", gumb: "Prekliči soglasje", onDa: () => preklici("ai_consent_at") }) }] : []),
     { t: "Izbriši račun", m: "", go: () => setVprasanje({
-      naslov: "Izbrišem tvoj račun?", opis: "Izbrisani bodo račun, dnevnik, shranjene vaje in ocena, mesečna naročnina pa se takoj ustavi. Tega ni mogoče razveljaviti.", gumb: "Izbriši račun", beseda: "IZBRIŠI",
+      naslov: "Izbrišem tvoj račun?", opis: "Izbrisani bodo račun, dnevnik, shranjene vaje in ocena, naročnina pa se takoj ustavi. Tega ni mogoče razveljaviti.", gumb: "Izbriši račun", beseda: "IZBRIŠI",
       onDa: () => izvedi(() => izbris(), "Račun je izbrisan.", () => void odjava(true)),
     }) },
     { t: "Odjava", m: "", go: () => void odjava() },

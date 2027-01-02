@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as KnjiznicaRouteImport } from './routes/knjiznica'
 import { Route as PogojiRouteImport } from './routes/pogoji'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ZasebnostRouteImport } from './routes/zasebnost'
@@ -40,6 +41,11 @@ const AuthRoute = AuthRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KnjiznicaRoute = KnjiznicaRouteImport.update({
+  id: '/knjiznica',
+  path: '/knjiznica',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PogojiRoute = PogojiRouteImport.update({
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/knjiznica': typeof KnjiznicaRoute
   '/pogoji': typeof PogojiRoute
   '/reset-password': typeof ResetPasswordRoute
   '/zasebnost': typeof ZasebnostRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/knjiznica': typeof KnjiznicaRoute
   '/pogoji': typeof PogojiRoute
   '/reset-password': typeof ResetPasswordRoute
   '/zasebnost': typeof ZasebnostRoute
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/knjiznica': typeof KnjiznicaRoute
   '/pogoji': typeof PogojiRoute
   '/reset-password': typeof ResetPasswordRoute
   '/zasebnost': typeof ZasebnostRoute
@@ -137,6 +146,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/forgot-password'
+    | '/knjiznica'
     | '/pogoji'
     | '/reset-password'
     | '/zasebnost'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/forgot-password'
+    | '/knjiznica'
     | '/pogoji'
     | '/reset-password'
     | '/zasebnost'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/forgot-password'
+    | '/knjiznica'
     | '/pogoji'
     | '/reset-password'
     | '/zasebnost'
@@ -181,6 +193,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  KnjiznicaRoute: typeof KnjiznicaRoute
   PogojiRoute: typeof PogojiRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ZasebnostRoute: typeof ZasebnostRoute
@@ -216,6 +229,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/knjiznica': {
+      id: '/knjiznica'
+      path: '/knjiznica'
+      fullPath: '/knjiznica'
+      preLoaderRoute: typeof KnjiznicaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pogoji': {
@@ -315,6 +335,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  KnjiznicaRoute: KnjiznicaRoute,
   PogojiRoute: PogojiRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ZasebnostRoute: ZasebnostRoute,

@@ -24,7 +24,7 @@ export const captureLead = createServerFn({ method: "POST" })
 /** Zanimanje za plačljivi paket zapišemo ločeno, e-naslov pa vzamemo iz prijave. */
 export const zapisiZanimanje = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((x: unknown) => z.object({ paket: z.enum(["premium", "dozivljenjsko"]) }).parse(x))
+  .inputValidator((x: unknown) => z.object({ paket: z.enum(["premium", "letno"]) }).parse(x))
   .handler(async ({ data, context }) => {
     const email = (context.claims as { email?: string }).email?.trim().toLowerCase();
     if (!email) return { ok: false };

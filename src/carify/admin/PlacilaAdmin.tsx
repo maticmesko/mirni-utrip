@@ -10,7 +10,7 @@ export function PlacilaAdmin() {
   const dan = (d: string | null) => (d ? new Date(d).toLocaleDateString("sl-SI") : "");
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Nakupi in zahteve za odstop. Denar vrneš v Stripu: poišči stranko in pri plačilu izberi vračilo. Pri mesečni naročnini jo tam tudi takoj prekini.</p>
+      <p className="text-sm text-muted-foreground">Nakupi in zahteve za odstop. Denar vrneš v Stripu: poišči stranko in pri plačilu izberi vračilo. Naročnino tam tudi takoj prekini.</p>
       {s?.length === 0 && <p>Nakupov še ni.</p>}
       {s?.map((x) => (
         <div key={x.id} className="rounded-2xl bg-card p-4">

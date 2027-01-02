@@ -19,10 +19,10 @@ function Pogoji() {
       <h2>Račun</h2>
       <p>Za račun potrebuješ veljaven e-naslov. Geslo hrani zase. Račun je namenjen eni osebi.</p>
       <h2>Brezplačni in plačljivi paketi</h2>
-      <p>Osnovne vsebine so brezplačne in časovno neomejene. Premium stane 6,99 € na mesec, doživljenjski dostop pa 89 € v enkratnem znesku. Ceni sta končni.</p>
+      <p>Osnovne vsebine so brezplačne in časovno neomejene. Premium stane 6,99 € na mesec ali 49,99 € na leto. Ceni sta končni.</p>
       {!vklopljena && <p>Nakup trenutno še ni mogoč. Spodnja pravila začnejo veljati, ko ga omogočimo.</p>}
       <h2>Plačilo in obnavljanje</h2>
-      <p>Plačilo varno izvede Stripe. Podatkov o plačilni kartici ne vidimo in ne hranimo. Premium se vsak mesec samodejno obnovi, dokler ga ne odpoveš. Doživljenjski dostop velja, dokler Carify deluje.</p>
+      <p>Plačilo varno izvede Stripe. Podatkov o plačilni kartici ne vidimo in ne hranimo. Naročnina se ob koncu vsakega plačanega meseca ali leta samodejno obnovi, dokler je ne odpoveš.</p>
       <h2>Odpoved naročnine</h2>
       <p>Naročnino lahko kadar koli odpoveš v aplikaciji: Jaz, Račun in zasebnost, Odpovej naročnino. Premium ti ostane do konca plačanega obdobja.</p>
       <h2>Odstop od nakupa in vračilo</h2>

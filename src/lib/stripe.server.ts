@@ -1,11 +1,7 @@
+import { PAKETA, type Paket } from "@/lib/paketi";
 // Stripe brez knjižnice: samo klici, ki jih Carify potrebuje. Ključa nikoli ne beležimo.
 type Objekt = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-export const PAKETA = {
-  premium: { lookup: "carify_premium_mesecno_699", ime: "Carify Premium", znesek: 699, mesecno: true },
-  dozivljenjsko: { lookup: "carify_dozivljenjsko_8900", ime: "Carify, doživljenjski dostop", znesek: 8900, mesecno: false },
-} as const;
-export type Paket = keyof typeof PAKETA;
 
 /** Nakup je mogoč šele, ko sta nastavljena ključ in podpis obvestil. */
 export const placilaVklopljena = () => !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_WEBHOOK_SECRET;
@@ -42,7 +38,7 @@ export async function cena(p: Paket): Promise<string> {
   if (najdene.data?.[0]) return najdene.data[0].id as string;
   const nova = await stripe("POST", "prices", {
     currency: "eur", unit_amount: x.znesek, lookup_key: x.lookup, tax_behavior: "inclusive", product_data: { name: x.ime },
-    ...(x.mesecno ? { recurring: { interval: "month" } } : {}),
+    recurring: { interval: x.obdobje },
   }, `cena-${x.lookup}`);
   return nova.id as string;
 }
@@ -107,37 +103,6 @@ export async function uskladiNarocnino(subId: string) {
 export async function uskladiNakup(seja: Objekt) {
   const userId = seja.metadata?.user_id as string | undefined;
   if (!userId || seja.metadata?.app !== "carify") return;
-  if (seja.mode === "subscription") {
-    const id = idOd(seja.subscription);
-    if (id) await uskladiNarocnino(id);
-    return;
-  }
-  if (seja.payment_status !== "paid") return;
-  // Stara potrditvena povezava po vračilu denarja ne sme znova odpreti dostopa.
-  const pi = idOd(seja.payment_intent);
-  if (pi) {
-    const p = await stripe("GET", `payment_intents/${encodeURIComponent(pi)}`, { expand: { 0: "latest_charge" } });
-    if (p.latest_charge?.refunded) return;
-  }
-  // Ob doživljenjskem nakupu se mesečna naročnina ne obnovi več.
-  const prej = await vrstica(userId);
-  if (prej?.plan_type === "premium_monthly" && prej.stripe_subscription_id) {
-    await stripe("DELETE", `subscriptions/${encodeURIComponent(prej.stripe_subscription_id)}`).catch((e) => console.error("Stripe: stare naročnine ni bilo mogoče ustaviti", e));
-  }
-  const kupljeno = new Date((seja.created as number) * 1000).toISOString();
-  const istiNakup = !!prej?.purchased_at && new Date(prej.purchased_at).getTime() === new Date(kupljeno).getTime();
-  await shrani(userId, {
-    plan_type: "lifetime", status: "active", expires_at: null, cancel_at_period_end: false, stripe_customer_id: idOd(seja.customer), stripe_subscription_id: null,
-    purchased_at: kupljeno, ...(istiNakup ? {} : { withdrawal_requested_at: null }),
-  });
-}
-
-/** Celotno vračilo doživljenjskega nakupa zapre dostop. */
-export async function uskladiVracilo(placilo: Objekt) {
-  const pi = idOd(placilo.payment_intent);
-  if (!placilo.refunded || !pi) return;
-  const p = await stripe("GET", `payment_intents/${encodeURIComponent(pi)}`);
-  if (p.metadata?.app !== "carify" || !p.metadata?.user_id) return;
-  const prej = await vrstica(p.metadata.user_id);
-  if (prej?.plan_type === "lifetime") await shrani(p.metadata.user_id, { plan_type: "free", status: "active", expires_at: null });
+  const id = idOd(seja.subscription);
+  if (id) await uskladiNarocnino(id);
 }

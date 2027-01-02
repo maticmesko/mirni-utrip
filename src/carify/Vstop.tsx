@@ -69,7 +69,7 @@ export function Anketa() {
   useEffect(() => void supabase.auth.getSession().then(({ data }) => setPrijavljen(!!data.session)), []);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search).get("paket");
-    if (p === "premium" || p === "dozivljenjsko") zapisi({ paket: p });
+    if (p === "premium" || p === "letno") zapisi({ paket: p });
   }, []);
   const vsebine = useQuery({ queryKey: ["cf-nacrt"], queryFn: async (): Promise<Vsebina[]> => katalog() });
   const naprej = async () => {
