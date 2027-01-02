@@ -50,6 +50,7 @@ type PlayerState = {
   closeVideo: () => void;
   videoEnded: () => void;
   refreshVideo: () => void;
+  videoPlaying: () => void;
 };
 
 type PlayerTime = { time: number; duration: number; sleepRemaining: number | null };
@@ -519,6 +520,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => undefined);
   }, [video, fetchMediaUrl]);
+  const videoPlaying = useCallback(() => {
+    videoRetryRef.current = 0;
+  }, []);
 
   const state = useMemo<PlayerState>(
     () => ({
@@ -542,8 +546,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       closeVideo,
       videoEnded,
       refreshVideo,
+      videoPlaying,
     }),
-    [track, status, expanded, loop, sleep, video, thumbs, access.isLoading, canAccess, open, toggle, seek, skip, setSleep, toggleLoop, close, closeVideo, videoEnded, refreshVideo],
+    [track, status, expanded, loop, sleep, video, thumbs, access.isLoading, canAccess, open, toggle, seek, skip, setSleep, toggleLoop, close, closeVideo, videoEnded, refreshVideo, videoPlaying],
   );
   const timeState = useMemo(() => ({ time, duration, sleepRemaining }), [time, duration, sleepRemaining]);
 

@@ -123,3 +123,21 @@ export const izbrisiRacun = createServerFn({ method: "POST" })
     if (email) await supabaseAdmin.from("leads").delete().eq("email", email);
     return uspeh;
   });
+
+export type Nakup = { id: string; plan_type: string; purchased_at: string | null; withdrawal_requested_at: string | null; stripe_customer_id: string | null };
+
+/** Seznam nakupov za skrbnika: samo polja, ki jih pokaže skrbniška stran. */
+export const seznamNakupov = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<Nakup[]> => {
+    const { data: admin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (admin !== true) throw new Error("Unauthorized");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("subscriptions")
+      .select("id, plan_type, purchased_at, withdrawal_requested_at, stripe_customer_id")
+      .neq("plan_type", "free")
+      .order("purchased_at", { ascending: false });
+    if (error) throw new Error("Nakupov ni bilo mogoče naložiti.");
+    return (data ?? []) as unknown as Nakup[];
+  });

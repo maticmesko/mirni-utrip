@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { javniKatalog } from "@/lib/katalog.functions";
 import { Ogrodje } from "./Ogrodje";
 import { Nacrt, Uvod } from "./pogledi/Zasloni";
 import { Logo } from "./Logo";
-import { ANKETA, baza, CRTA, KLJUCI, napakaPrijave, opisVrstice, pil, POTREBE, povzetek, PRAZNI, preberi, slicica, trije, zapisi, type Odgovori, type Vsebina } from "./podatki";
+import { ANKETA, CRTA, KLJUCI, napakaPrijave, opisVrstice, pil, POTREBE, povzetek, PRAZNI, preberi, slicica, trije, zapisi, type Odgovori, type Vsebina } from "./podatki";
 
 export function Okvir({ naslov, opis, children }: { naslov: string; opis?: string; children: ReactNode }) {
   return (
@@ -63,12 +65,13 @@ export function Anketa() {
   const [ko, setKo] = useState(0);
   const [o, setO] = useState<Odgovori>(() => preberi().odgovori ?? PRAZNI);
   const [prijavljen, setPrijavljen] = useState(false);
+  const katalog = useServerFn(javniKatalog);
   useEffect(() => void supabase.auth.getSession().then(({ data }) => setPrijavljen(!!data.session)), []);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search).get("paket");
     if (p === "premium" || p === "dozivljenjsko") zapisi({ paket: p });
   }, []);
-  const vsebine = useQuery({ queryKey: ["cf-nacrt"], queryFn: async () => ((await baza.from("content_items").select("*").limit(500)).data ?? []) as Vsebina[] });
+  const vsebine = useQuery({ queryKey: ["cf-nacrt"], queryFn: async (): Promise<Vsebina[]> => katalog() });
   const naprej = async () => {
     zapisi({ odgovori: o });
     if (!prijavljen) return setKo(5);

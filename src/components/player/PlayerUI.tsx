@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 
 /** Preprost video pogled. Povezavo izda strežnik z istim preverjanjem dostopa. */
 export function VideoView() {
-  const { video, closeVideo, videoEnded, refreshVideo } = usePlayer();
+  const { video, closeVideo, videoEnded, refreshVideo, videoPlaying } = usePlayer();
+  // Ko povezava poteče in jo zamenjamo, se video nadaljuje tam, kjer je bil.
+  const mesto = useRef({ id: "", t: 0 });
 
   useEffect(() => {
     if (!video) return;
@@ -14,6 +16,11 @@ export function VideoView() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [video, closeVideo]);
+
+  // Po zaprtju se naslednji ogled začne od začetka.
+  useEffect(() => {
+    if (!video) mesto.current = { id: "", t: 0 };
+  }, [video]);
 
   if (!video) return null;
   return (
@@ -44,6 +51,13 @@ export function VideoView() {
           preload="metadata"
           onEnded={videoEnded}
           onError={refreshVideo}
+          onPlaying={videoPlaying}
+          onTimeUpdate={(e) => {
+            if (e.currentTarget.currentTime > 0) mesto.current = { id: video.item.id, t: e.currentTarget.currentTime };
+          }}
+          onLoadedMetadata={(e) => {
+            if (mesto.current.id === video.item.id) e.currentTarget.currentTime = mesto.current.t;
+          }}
           className="max-h-full w-full max-w-3xl rounded-2xl bg-black"
         />
       </div>

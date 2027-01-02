@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { hasActivePremium } from "@/lib/access";
 import { javnaMnenja, type JavnaMnenja } from "@/lib/mnenja.functions";
 import { stanjePlacil } from "@/lib/placila.functions";
-import { CONTENT_COLUMNS, hasRecording, normalizeCategory, type ContentItem } from "@/lib/content";
+import { CONTENT_COLUMNS, hasRecording, normalizeCategory, zaKatalog, type ContentItem, type KatalogVsebina } from "@/lib/content";
 
 export type PrvaStranPodatki = {
-  mnenja: JavnaMnenja; vsebine: ContentItem[]; placila: boolean; izvor: string;
+  mnenja: JavnaMnenja; vsebine: KatalogVsebina[]; placila: boolean; izvor: string;
   vzorec: { url: string; naslov: string; meditacija: boolean } | null;
 };
 
@@ -18,7 +20,7 @@ export const prvaStran = createServerFn({ method: "GET" }).handler(async (): Pro
     const { data } = await supabaseAdmin.from("content_items").select(CONTENT_COLUMNS).limit(300);
     const vse = (data ?? []) as unknown as ContentItem[];
     // Poti do datotek ostanejo na strežniku; brskalnik izve le, ali posnetek obstaja.
-    izhod.vsebine = vse.map((i) => ({ ...i, media_url: hasRecording(i) ? "da" : null, thumbnail_url: null }));
+    izhod.vsebine = vse.map((i) => zaKatalog(i, false));
     const med = (i: ContentItem) => normalizeCategory(i.category) === "meditacije";
     const v = vse.filter((i) => !i.is_premium && hasRecording(i) && i.media_type !== "video")
       .sort((a, b) => Number(med(b)) - Number(med(a)) || Number(b.is_featured) - Number(a.is_featured) || a.duration_minutes - b.duration_minutes)[0];
@@ -32,3 +34,21 @@ export const prvaStran = createServerFn({ method: "GET" }).handler(async (): Pro
   }
   return izhod;
 });
+
+/** Katalog za vprašalnik, še pred prijavo. */
+export const javniKatalog = createServerFn({ method: "GET" }).handler(async (): Promise<KatalogVsebina[]> => {
+  const { beriKatalog } = await import("@/lib/katalog.server");
+  return beriKatalog(false);
+});
+
+/** Katalog za aplikacijo: dostop preverimo na strežniku. */
+export const mojKatalog = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<KatalogVsebina[]> => {
+    const [{ data: sub }, { data: admin }] = await Promise.all([
+      context.supabase.from("subscriptions").select("plan_type, status, expires_at").eq("user_id", context.userId).maybeSingle(),
+      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    const { beriKatalog } = await import("@/lib/katalog.server");
+    return beriKatalog(admin === true || hasActivePremium(sub));
+  });

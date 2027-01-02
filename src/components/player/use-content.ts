@@ -1,16 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { CONTENT_COLUMNS, type ContentItem } from "@/lib/content";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { hasActivePremium } from "@/lib/access";
+import { mojKatalog } from "@/lib/katalog.functions";
+import { useAccess } from "./use-access";
 
-/** Vse vsebine iz baze (javno berljiv seznam; posnetke izda strežnik). */
+/** Vse vsebine v aplikaciji. Seznam pripravi strežnik; posnetke izda posebej. */
 export function useContentItems() {
+  const katalog = useServerFn(mojKatalog);
+  const dostop = useAccess().data;
+  // Ko se dostop spremeni (nakup, potek), seznam naložimo znova.
+  const premium = !!dostop && (dostop.isAdmin || hasActivePremium(dostop.sub));
   return useQuery({
-    queryKey: ["content-items"],
-    queryFn: async (): Promise<ContentItem[]> => {
-      const { data, error } = await supabase.from("content_items").select(CONTENT_COLUMNS).order("created_at", { ascending: false }).order("id").limit(1000);
-      if (error) throw error;
-      return (data ?? []) as unknown as ContentItem[];
-    },
+    queryKey: ["content-items", premium],
+    queryFn: () => katalog(),
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 }

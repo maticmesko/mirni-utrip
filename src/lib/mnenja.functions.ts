@@ -11,7 +11,8 @@ export const javnaMnenja = createServerFn({ method: "GET" }).handler(async (): P
     const db = supabaseAdmin as any;
     const [{ data: i }, { data: o }] = await Promise.all([
       db.from("reviews").select("comment, display_name, place").eq("approved", true).eq("consent_public", true).not("comment", "is", null).order("created_at", { ascending: false }).limit(3),
-      db.from("reviews").select("rating").limit(5000),
+      // V povprečje gredo le ocene, ki so odobrene in imajo privolitev za objavo.
+      db.from("reviews").select("rating").eq("approved", true).eq("consent_public", true).limit(5000),
     ]);
     const ocene = ((o ?? []) as { rating: number }[]).map((x) => x.rating);
     return {

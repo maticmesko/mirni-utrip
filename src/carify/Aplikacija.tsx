@@ -9,6 +9,7 @@ import { zapisiZanimanje } from "@/lib/leads.functions";
 import { izbrisiRacun, nastaviObnavljanje, odstopiOdNakupa, potrdiNakup, stanjePlacil, STEVILO_DNI_ZA_ODSTOP, zacniNakup } from "@/lib/placila.functions";
 import { KLJUC_DOSTOPA, useAccess } from "@/components/player/use-access";
 import { vprasajCaro } from "@/lib/cara.functions";
+import { CARA_POZDRAV, CARA_STISKA } from "@/lib/cara-besedila";
 import { useContentItems } from "@/components/player/use-content";
 import { usePlayer, usePlayerTime, type SleepMode } from "@/components/player/PlayerProvider";
 import { normalizeCategory } from "@/lib/content";
@@ -30,12 +31,12 @@ const POTI: Record<Zaslon, string> = {
   jaz: "/app/profile", paketi: "/app/paywall", dihanje: "/app/breathe", cara: "/app/cara", program: "/app/program", racun: "/app/account",
 };
 type Zapis = { id: string; tabela: "mood_checkins" | "journal_entries"; e: number; a: number; b: number; z: string; d: Date };
-type Sporocilo = { me?: boolean; t?: string; vaja?: string; sos?: boolean; pise?: boolean };
+type Sporocilo = { me?: boolean; t?: string; podpis?: string; vaja?: string; sos?: boolean; pise?: boolean };
 type Profil = {
   full_name: string | null; onboarding_answers: Odgovori | null; journal_consent_at: string | null; ai_consent_at: string | null;
 };
 
-const POZDRAV: Sporocilo = { t: "Živjo! Kako se danes počutiš?" };
+const POZDRAV: Sporocilo = { t: CARA_POZDRAV };
 const HITRO = ["Ne morem zaspati", "V glavi mi kar brni", "Danes je bilo lepo"];
 
 const Pogled = createContext<ReactNode>(null);
@@ -343,18 +344,18 @@ export function Aplikacija() {
     setVnos("");
     const doZdaj: Sporocilo[] = [...cara, { me: true, t }];
     if (jeStiska(t)) {
-      setCara([...doZdaj, { t: "Žal mi je, da ti je tako težko. Hvala, da mi to poveš. Zdaj je pomembno, da govoriš s človekom. Ali razmišljaš o samomoru?" }, { sos: true }]);
+      setCara([...doZdaj, { t: CARA_STISKA }, { sos: true }]);
       return;
     }
     setCara([...doZdaj, { pise: true }]);
     let o: Awaited<ReturnType<typeof vprasajCaro>>;
     try {
-      o = await posljiCari({ data: { sporocila: doZdaj.filter((m) => m.t).slice(-16).map((m) => ({ role: m.me ? ("user" as const) : ("assistant" as const), content: m.t! })) } });
+      o = await posljiCari({ data: { sporocila: doZdaj.filter((m) => m.t).slice(-16).map((m) => ({ role: m.me ? ("user" as const) : ("assistant" as const), content: m.t!, podpis: m.podpis })) } });
     } catch {
       o = { ok: false, razlog: "napaka" };
     }
     const odgovor: Sporocilo[] = o.ok
-      ? [{ t: o.besedilo }, ...(o.vaja ? [{ vaja: o.vaja }] : []), ...(o.stiska ? [{ sos: true }] : [])]
+      ? [{ t: o.besedilo, podpis: o.podpis }, ...(o.vaja ? [{ vaja: o.vaja }] : []), ...(o.stiska ? [{ sos: true }] : [])]
       : [{ t: o.razlog === "meja" ? "Za danes ni več razpoložljivih sporočil. Nadaljujeva lahko jutri." : o.razlog === "premium" ? "Za pogovor s Caro potrebuješ Premium." : "Trenutno ne morem odgovoriti. Poskusi znova čez minuto." }];
     setCara([...doZdaj, ...odgovor]);
   };

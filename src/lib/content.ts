@@ -89,8 +89,31 @@ export function hasRecording(item: Pick<ContentItem, "media_url">) {
   return !!item.media_url && item.media_url.trim().length > 0;
 }
 
-type Odprta = { media_type: string; media_url?: string | null; breath_pattern?: number[] | null };
-export const jeDihanje = (i: Odprta) => i.media_type === "breathing" && (i.breath_pattern?.length ?? 0) >= 3;
+type Odprta = { media_type: string; media_url?: string | null; breath_pattern?: number[] | null; zaklenjena_vaja?: boolean };
+export const jeDihanje = (i: Odprta) => i.media_type === "breathing" && (!!i.zaklenjena_vaja || (i.breath_pattern?.length ?? 0) >= 3);
 export const jeZapis = (i: Odprta) => i.media_type === "text";
 /** Edino pravilo o tem, ali se vsebina res odpre: aplikacija, prva stran in Cara. */
 export const jeOdprta = (i: Odprta) => jeDihanje(i) || jeZapis(i) || !!i.media_url?.trim();
+
+export type KatalogVsebina = ContentItem & {
+  difficulty?: string | null;
+  subtitle?: string | null;
+  needs?: number[] | null;
+  day_parts?: string[] | null;
+  image_key?: string | null;
+  breath_pattern?: number[] | null;
+  /** Plačljiva dihalna vaja, katere vzorca uporabnik brez dostopa ne dobi. */
+  zaklenjena_vaja?: boolean;
+};
+
+/** Kar gre v brskalnik: poti do datotek nikoli, vzorec plačljive vaje pa le tistemu, ki jo sme odpreti. */
+export function zaKatalog(i: KatalogVsebina, imaDostop: boolean): KatalogVsebina {
+  const zaklenjena = i.is_premium && !imaDostop;
+  return {
+    ...i,
+    media_url: hasRecording(i) ? "da" : null,
+    thumbnail_url: null,
+    breath_pattern: zaklenjena ? null : (i.breath_pattern ?? null),
+    zaklenjena_vaja: zaklenjena && jeDihanje(i),
+  };
+}

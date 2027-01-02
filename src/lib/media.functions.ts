@@ -1,11 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canAccessContent } from "@/lib/access";
+import { canAccessContent, veljavnostPovezave } from "@/lib/access";
 
 const BUCKET = "content-media";
-/** Podpisan URL velja 6 ur: dovolj za dolge posnetke; brskalnik ga ob poteku zamenja. */
-const MEDIA_TTL_SECONDS = 6 * 60 * 60;
 const THUMB_TTL_SECONDS = 24 * 60 * 60;
 
 export type MediaUrlResult =
@@ -18,9 +16,11 @@ export const getMediaUrl = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<MediaUrlResult> => {
     const { supabase, userId } = context;
 
-    const { data: item, error } = await supabase
+    // Vrstico preberemo s strežniškim ključem, da znamo ločiti "ni dostopa" od "ne obstaja".
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: item, error } = await supabaseAdmin
       .from("content_items")
-      .select("id, is_premium, media_url")
+      .select("id, is_premium, media_url, duration_minutes")
       .eq("id", data.contentId)
       .maybeSingle();
     if (error) {
@@ -50,15 +50,15 @@ export const getMediaUrl = createServerFn({ method: "POST" })
     const path = item.media_url?.trim();
     if (!path) return { ok: false, reason: "no_media" };
 
+    const ttl = veljavnostPovezave(item);
     // Admin lahko vpiše tudi zunanjo povezavo; te ne podpisujemo.
     if (/^https?:\/\//i.test(path)) {
-      return { ok: true, url: path, expiresAt: Date.now() + MEDIA_TTL_SECONDS * 1000 };
+      return { ok: true, url: path, expiresAt: Date.now() + ttl * 1000 };
     }
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: signed, error: signError } = await supabaseAdmin.storage
       .from(BUCKET)
-      .createSignedUrl(path, MEDIA_TTL_SECONDS);
+      .createSignedUrl(path, ttl);
     if (signError || !signed?.signedUrl) {
       console.error("getMediaUrl sign error", signError);
       return { ok: false, reason: "error" };
@@ -66,15 +66,17 @@ export const getMediaUrl = createServerFn({ method: "POST" })
     return {
       ok: true,
       url: signed.signedUrl,
-      expiresAt: Date.now() + MEDIA_TTL_SECONDS * 1000,
+      expiresAt: Date.now() + ttl * 1000,
     };
   });
 
 /** Sličice vsebin (naslovnice) za prijavljene uporabnike. Podpiše samo poti, zapisane pri vsebinah. */
 export const getThumbnailUrls = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<Record<string, string>> => {
-    const { data: rows, error } = await context.supabase
+  .handler(async (): Promise<Record<string, string>> => {
+    // Naslovnice plačljivih vsebin so del predogleda, zato jih dobi vsak prijavljen.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
       .from("content_items")
       .select("id, thumbnail_url")
       .not("thumbnail_url", "is", null)
@@ -93,7 +95,6 @@ export const getThumbnailUrls = createServerFn({ method: "GET" })
       else toSign.push({ id: r.id, path: p });
     }
     if (toSign.length > 0) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: signed, error: signError } = await supabaseAdmin.storage
         .from(BUCKET)
         .createSignedUrls(

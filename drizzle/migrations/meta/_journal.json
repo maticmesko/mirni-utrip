@@ -15,6 +15,13 @@
       "when": 1798878907838,
       "tag": "0001_premium_interest_subscription_fields_and_companion_refund",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798879858527,
+      "tag": "0002_security_premium_rows_private_data_reviews_roles",
+      "breakpoints": true
     }
   ]
 }

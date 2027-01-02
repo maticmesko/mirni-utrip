@@ -18,6 +18,7 @@ export type Vsebina = ContentItem & {
   day_parts?: string[] | null;
   image_key?: string | null;
   breath_pattern?: number[] | null;
+  zaklenjena_vaja?: boolean;
   difficulty?: string | null;
 };
 export type Odgovori = { n: number; kd: number; dl: number; iz: number };

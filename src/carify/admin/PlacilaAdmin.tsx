@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { baza } from "../podatki";
-
-type S = { id: string; user_id: string; plan_type: string; purchased_at: string | null; withdrawal_requested_at: string | null; stripe_customer_id: string | null };
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { seznamNakupov, type Nakup } from "@/lib/placila.functions";
 
 export function PlacilaAdmin() {
-  const [s, setS] = useState<S[] | null>(null);
-  useEffect(() => void baza.from("subscriptions").select("id, user_id, plan_type, purchased_at, withdrawal_requested_at, stripe_customer_id").neq("plan_type", "free").order("purchased_at", { ascending: false }).then(({ data }: { data: S[] | null }) => setS(data ?? [])), []);
+  const [s, setS] = useState<Nakup[] | null>(null);
+  const nakupi = useServerFn(seznamNakupov);
+  useEffect(() => void nakupi().then(setS).catch(() => toast.error("Nakupov ni bilo mogoče naložiti.")), [nakupi]);
   const dan = (d: string | null) => (d ? new Date(d).toLocaleDateString("sl-SI") : "");
   return (
     <div className="space-y-3">

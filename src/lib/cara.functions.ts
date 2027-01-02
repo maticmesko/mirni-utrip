@@ -9,11 +9,15 @@ const NA_DAN = 60;
 const PRIVZETI_MODEL = "openai/gpt-6.1-sol";
 
 const vhod = z.object({
-  sporocila: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) })).min(1).max(20),
+  sporocila: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000), podpis: z.string().max(64).optional() }))
+    .min(1)
+    .max(20)
+    .refine((s) => s[s.length - 1]?.role === "user"),
 });
 
 export type CarinOdgovor =
-  | { ok: true; besedilo: string; vaja?: string; stiska: boolean }
+  | { ok: true; besedilo: string; podpis: string; vaja?: string; stiska: boolean }
   | { ok: false; razlog: "premium" | "soglasje" | "meja" | "napaka" };
 
 const navodila = (vaje: string) => `Si Cara, sogovornica z umetno inteligenco v slovenski aplikaciji Carify za umirjanje, dihanje in spanje.
@@ -68,6 +72,8 @@ export const vprasajCaro = createServerFn({ method: "POST" })
       return { ok: false, razlog: "napaka" };
     };
     try {
+      const { podpisiOdgovor, zaModel } = await import("@/lib/cara-zgodovina.server");
+      const zgodovina = await zaModel(data.sporocila, userId, kljuc);
       const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${kljuc}`, "Content-Type": "application/json" },
@@ -76,7 +82,7 @@ export const vprasajCaro = createServerFn({ method: "POST" })
           model: process.env.CARA_MODEL || PRIVZETI_MODEL,
           messages: [
             { role: "system", content: navodila(vaje.map((v, i) => `${i + 1}. ${v.title} (${v.category}, ${v.duration_minutes} min)`).join("\n")) },
-            ...data.sporocila,
+            ...zgodovina,
           ],
         }),
       });
@@ -91,7 +97,7 @@ export const vprasajCaro = createServerFn({ method: "POST" })
       const vaja = !stiska && st ? vaje[Number(st[1]) - 1]?.id : undefined;
       const besedilo = surovo.replace(/\[\[[^\]]*\]\]/g, "").trim();
       if (!besedilo) return await vrni();
-      return { ok: true, besedilo, stiska, ...(vaja ? { vaja } : {}) };
+      return { ok: true, besedilo, podpis: await podpisiOdgovor(userId, besedilo, kljuc), stiska, ...(vaja ? { vaja } : {}) };
     } catch (e) {
       console.error("Cara", e instanceof Error ? e.name : "napaka");
       return await vrni();

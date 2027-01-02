@@ -20,12 +20,12 @@ export function MnenjaAdmin() {
   };
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Na prvi strani se pokažejo, ko odobriš vsaj tri mnenja. Povprečna ocena se pokaže po desetih ocenah.</p>
+      <p className="text-sm text-muted-foreground">Na prvi strani se pokažejo, ko odobriš vsaj tri mnenja. Povprečna ocena se pokaže po desetih odobrenih ocenah, vanjo gredo samo odobrene.</p>
       {m?.length === 0 && <p>Mnenj še ni.</p>}
       {m?.map((x) => (
         <div key={x.id} className="flex items-center justify-between gap-4 rounded-2xl bg-card p-4">
           <div><p className="font-medium">{x.rating} od 5{x.display_name ? `, ${x.display_name}` : ""}{x.place ? `, ${x.place}` : ""}</p><p className="text-sm">{x.comment ?? "Brez besedila."}</p>{!x.consent_public && <p className="text-sm text-muted-foreground">Brez dovoljenja za objavo.</p>}</div>
-          {x.consent_public && x.comment && <Button className="rounded-full" onClick={() => void preklopi(x)}>{x.approved ? "Umakni" : "Odobri"}</Button>}
+          {x.consent_public && <Button className="rounded-full" onClick={() => void preklopi(x)}>{x.approved ? "Umakni" : "Odobri"}</Button>}
         </div>
       ))}
     </div>
