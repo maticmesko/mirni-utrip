@@ -7,7 +7,7 @@ import { navodilo, useDihanje, V478, type Vzorec } from "./dihanje";
 import { Logo } from "./Logo";
 import { slogDihanja } from "./DihanjeLik";
 import { IzbiraIzvedbe, IzbiraTrajanja } from "./IzbiraIzvedbe";
-import { Okno } from "./Okna";
+import { Nakup, PoVaji, type PonudbaNakupa } from "./Nakup";
 import { Ogrodje } from "./Ogrodje";
 import { delDneva, min, opisVrstice, POTREBE, potrebe, PRAZNI, PREDVAJAJ, PREMOR, razvrsti, slicica } from "./podatki";
 import { Dihanje } from "./pogledi/Zasloni";
@@ -24,6 +24,7 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
   const izbiraj = !!odprta && ((odprta.izvedbe?.length ?? 0) > 1 || isSound(odprta)) && izvedba?.vaja !== odprta.id;
   const izbrana = izbiraj ? undefined : odprta;
   const [konec, setKonec] = useState(false);
+  const [nakup, setNakup] = useState<PonudbaNakupa | null>(null);
   const seznam = za === undefined
     ? [...vsebine].sort((a, b) => Number(naVoljo(b)) - Number(naVoljo(a)))
     : razvrsti(ustrezne.length ? ustrezne : vsebine, za, "dan", { ...PRAZNI, n: za, dl: 2 }, (i) => !i.is_premium);
@@ -37,8 +38,8 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
       <main className="vst cf-zaslon" key={izbrana?.id ?? "seznam"}>
         {izbrana ? (
           jeDihanje(izbrana)
-            ? <GostDihanje i={izbrana} onZapri={zapri} onKonec={() => setKonec(true)} />
-            : <GostZvok i={{ ...izbrana, izvedba: izvedba?.vaja === izbrana.id && !isSound(izbrana) ? izvedba.id : undefined }} minute={isSound(izbrana) ? Number(izvedba?.id ?? 0) : undefined} onZapri={zapri} onKonec={() => setKonec(true)} />
+            ? <GostDihanje i={izbrana} onZapri={zapri} onPremium={() => setNakup({})} onKonec={() => setKonec(true)} />
+            : <GostZvok i={{ ...izbrana, izvedba: izvedba?.vaja === izbrana.id && !isSound(izbrana) ? izvedba.id : undefined }} minute={isSound(izbrana) ? Number(izvedba?.id ?? 0) : undefined} onZapri={zapri} onPremium={() => setNakup({})} onKonec={() => setKonec(true)} />
         ) : (
           <div className="sc cf-gost">
             <a href="/" aria-label="Carify, na prvo stran"><Logo sirina={112} /></a>
@@ -57,7 +58,7 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
                 return (
                   <li key={i.id}>
                     {gre ? <button type="button" onClick={() => onIzbira({ za, vaja: i.id })}>{vsebina}<em>Začni</em></button>
-                      : i.is_premium ? <a href="/#paketi">{vsebina}<em>Premium</em></a>
+                      : i.is_premium ? <button type="button" onClick={() => setNakup({ naslov: `${i.title} je del Premiuma.`, opis: "Odpre se takoj po nakupu, skupaj z vsemi drugimi vajami." })}>{vsebina}<em>Premium</em></button>
                       : <a href="/onboarding">{vsebina}<em>Z računom</em></a>}
                   </li>
                 );
@@ -70,12 +71,8 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
         )}
         {izbiraj && odprta && isSound(odprta) && <IzbiraTrajanja key={odprta.id} i={odprta} onZapri={zapri} onIzbira={(m) => setIzvedba({ vaja: odprta.id, id: String(m) })} />}
         {izbiraj && odprta && !isSound(odprta) && <IzbiraIzvedbe key={odprta.id} i={odprta} onZapri={zapri} onIzbira={(x) => setIzvedba({ vaja: odprta.id, id: x.id })} />}
-        {konec && (
-          <Okno naslov="Vaja je končana." onZapri={() => { setKonec(false); zapri(); }}>
-            <p>Z brezplačnim računom dobiš osebni načrt, dnevnik počutja in pregled opravljenih vaj.</p>
-            <a href="/onboarding" className="cf-gumb" style={{ color: "#14261C", textDecoration: "none" }}>Ustvari brezplačen račun</a>
-          </Okno>
-        )}
+        {konec && !nakup && <PoVaji naslov="Vaja je končana." opis="Odkleni vse vaje ali nadaljuj z brezplačnim računom, osebnim načrtom in dnevnikom počutja." onPremium={() => setNakup({})} onZapri={() => { setKonec(false); zapri(); }} />}
+        {nakup && <Nakup {...nakup} gumbUspeh="Sestavi moj načrt" onZapri={() => setNakup(null)} onUspeh={() => window.location.assign("/onboarding")} />}
       </main>
     </Ogrodje>
   );
@@ -83,18 +80,18 @@ export function GostKnjiznica({ vsebine: vse, za, vaja, onIzbira }: { vsebine: K
 
 const Trikotnik = () => <svg width="28" height="28" viewBox="38 38 124 124" aria-hidden="true" fill="#FFF"><path d="M100 40 118 76H82Z" /><path d="M77 85.5H123L130.5 100.5H69.5Z" /><path d="M65 110.5H135L142.5 125.5H57.5Z" /><path d="M52.5 135H147.5L160 160H40Z" /></svg>;
 
-type Del = { i: KatalogVsebina; onZapri: () => void; onKonec: () => void };
+type Del = { i: KatalogVsebina; onZapri: () => void; onPremium: () => void; onKonec: () => void };
 
-function GostDihanje({ i, onZapri, onKonec }: Del) {
+function GostDihanje({ i, onZapri, onPremium, onKonec }: Del) {
   const x = i.breath_pattern;
   const vzorec: Vzorec = x && x.length >= 3 ? [x[0]!, x[1]!, x[2]!, x[3] ?? 0] : V478;
   const krogi = Math.max(1, Math.round((i.duration_minutes * 60) / vzorec.reduce((a, b) => a + b, 0)));
   const br = useDihanje({ vzorec, krogi, naslov: i.title, opis: navodilo(slogDihanja(i.breath_style)), mirno: `Trajanje: ${i.duration_minutes} min.`, onKonec });
-  return <Dihanje v={{ ...br, slog: slogDihanja(i.breath_style), cs: br.on ? "60px" : "17px", cl: br.on ? "-.04em" : "0", ustaviD: onZapri }} />;
+  return <><Dihanje v={{ ...br, slog: slogDihanja(i.breath_style), cs: br.on ? "60px" : "17px", cl: br.on ? "-.04em" : "0", ustaviD: onZapri }} />{!br.on && <button type="button" className="cf-nazaj cf-desno" onClick={onPremium}>Premium</button>}</>;
 }
 
 /** Pri zvokih je minute izbrano trajanje (0 pomeni brez konca), posnetek pa se vmes ponavlja. */
-function GostZvok({ i, minute, onZapri, onKonec }: Del & { minute?: number }) {
+function GostZvok({ i, minute, onZapri, onPremium, onKonec }: Del & { minute?: number }) {
   const zvok = minute !== undefined;
   const igrano = useRef({ zadnji: 0, vse: 0 });
   const posnetek = useServerFn(javniPosnetek);
@@ -116,6 +113,7 @@ function GostZvok({ i, minute, onZapri, onKonec }: Del & { minute?: number }) {
   return (
     <div className="cf-gostzvok">
       <button type="button" className="cf-nazaj" onClick={onZapri}>Zapri</button>
+      <button type="button" className="cf-nazaj cf-desno" onClick={onPremium}>Premium</button>
       <h1>{i.title}</h1>
       <p>{opisVrstice(i)}</p>
       {url && <audio ref={a} src={url} autoPlay onPlay={() => setIgra(true)} onPause={() => setIgra(false)} onEnded={onKonec} loop={zvok} onTimeUpdate={(e) => {

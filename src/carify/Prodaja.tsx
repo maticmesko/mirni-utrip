@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PAKETA } from "@/lib/paketi";
+import { PAKETA, type Paket } from "@/lib/paketi";
 
 const PRIMERJAVA: [string, string | boolean, string | boolean][] = [
   ["Meditacije in zvoki", "Izbrani", "Vsi"],
@@ -13,7 +13,7 @@ const celica = (x: string | boolean) => typeof x === "string" ? x : (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={x ? "#2F6B3C" : "#54645A"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={x ? "Da" : "Ne"}><path d={x ? "M5 12.5l4.500 4.500L19 7.500" : "M8 12h8"} /></svg>
 );
 
-export function PaketiStran({ placila }: { placila: boolean }) {
+export function PaketiStran({ placila, onIzberi }: { placila: boolean; onIzberi: (p: Paket) => void }) {
   const [letno, setLetno] = useState(true);
   const p = PAKETA[letno ? "letno" : "premium"];
   return (
@@ -35,7 +35,7 @@ export function PaketiStran({ placila }: { placila: boolean }) {
           </div>
           <p className="cf-cena">{p.cena}</p>
           <p>{letno ? "na leto, kar je 4,17 € na mesec. V enem letu prihraniš 33,89 €." : "na mesec. Odpoveš kadar koli."}</p>
-          <a href={`/onboarding?paket=${letno ? "letno" : "premium"}`}>{placila ? "Izberi Premium" : "Obvesti me"}</a>
+          <button type="button" className="cf-izberi" onClick={() => onIzberi(letno ? "letno" : "premium")}>{placila ? "Izberi Premium" : "Obvesti me"}</button>
         </div>
       </div>
       <table className="cf-primerjava">

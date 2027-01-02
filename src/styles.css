@@ -194,7 +194,7 @@ input::placeholder,textarea::placeholder{color:inherit;opacity:.72}
 .cf-paketa>div{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:28px 24px 24px;border:1px solid #DEE4DD;border-radius:32px}
 .cf-paketa h3{margin:0;font-size:20px}.cf-paketa p{margin:8px 0 0;max-width:300px;min-height:3em;color:#54645A;font-size:17px;line-height:1.5;text-wrap:balance}
 .cf-paketa .cf-cena{min-height:0;margin-top:auto;padding-top:16px;color:#14261C;font-size:52px;line-height:1;letter-spacing:-.045em}
-.cf-paketa a{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;height:56px;margin-top:16px;border-radius:28px;background:#F3F6F1;color:#14261C;font-size:17px;font-weight:600;text-decoration:none}
+.cf-paketa a,.cf-paketa .cf-izberi{border:0;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;height:56px;margin-top:16px;border-radius:28px;background:#F3F6F1;color:#14261C;font-size:17px;font-weight:600;text-decoration:none}
 .cf-paketa .cf-premium{border:0;background:linear-gradient(rgba(7,19,13,.72),rgba(7,19,13,.86)),url(/carify/praprotT.webp) center/cover;color:#FFF}
 .cf-paketa .cf-premium p{color:#FFF}.cf-paketa .cf-premium a{background:#FFF}
 .cf-obdobje{display:flex;gap:4px;margin:16px 0 8px;padding:4px;border:1px solid rgba(255,255,255,.3);border-radius:28px}
@@ -318,3 +318,14 @@ html:has(.cf-app),html:has(.cf-app) body,html:has(.cf-stran),html:has(.cf-stran)
 .cf-nacrt>.cf-tiho{flex:none}
 .cf-teden{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;box-sizing:border-box;min-height:64px;margin-top:12px;padding:0 24px;border:1px solid rgba(255,255,255,.2);border-radius:30px;background:rgba(14,32,23,.46);backdrop-filter:blur(24px);color:#FFF;font:500 17px/1.2 var(--font-sans);text-align:left;cursor:pointer}
 .cf-teden>span:last-child{display:flex;gap:7px;flex:none}.cf-teden i{box-sizing:border-box;width:12px;height:12px;border:1.5px solid rgba(255,255,255,.7);border-radius:50%}.cf-teden i.je{border-color:#FFE3B8;background:#FFE3B8}.cf-teden i.zdaj{outline:1.5px solid #FFE3B8;outline-offset:2.5px}
+
+/* Nakup v enem oknu */
+.cf-dobis{list-style:none;margin:0 0 18px;padding:0 6px;display:grid;gap:8px;font-size:16px;line-height:1.35;text-align:left}.cf-dobis li{display:flex;gap:10px}.cf-dobis svg{flex:none}
+.cf-izbirapaketa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.cf-izbirapaketa button{display:flex;flex-direction:column;gap:12px;padding:14px 16px;border:1px solid rgba(255,255,255,.3);border-radius:22px;background:none;color:#FFF;font:500 17px/1.2 var(--font-sans);text-align:left;cursor:pointer;transition:background .25s,color .25s}
+.cf-izbirapaketa button[aria-checked=true]{border-color:#FFE3B8;background:#FFE3B8;color:#14261C}
+.cf-izbirapaketa small{display:block;margin-top:4px;font-size:14px;font-weight:400}.cf-izbirapaketa b{font-size:21px;font-weight:600}
+.cf-okno form>input{margin-bottom:10px}.cf-okno .cf-drobno{margin:12px 4px 4px;font-size:14px}
+.cf-okno a.cf-gumb{color:#14261C;text-decoration:none}.cf-okno .cf-gumb.cf-obris{margin-top:10px;border:1px solid rgba(255,255,255,.4);background:none;color:#FFF}
+.cf-placilo{min-height:320px;margin:0 -10px}.cf-placilo>p{padding-top:120px}.cf-okno>div:has(.cf-placilo){max-width:520px}
+.cf-nazaj.cf-desno{left:auto;right:10px;color:#FFE3B8}

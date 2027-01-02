@@ -19,24 +19,46 @@ export const zacniNakup = createServerFn({ method: "POST" })
     const S = await import("@/lib/stripe.server");
     if (!S.placilaVklopljena()) return napaka("Plačila še niso na voljo.");
     const { data: sub } = await context.supabase.from("subscriptions").select("*").eq("user_id", context.userId).maybeSingle();
-    if (hasActivePremium(sub)) return napaka("Premium že imaš.");
-    const { izvor: naslov } = await import("@/lib/izvor.server");
-    const izvor = naslov();
-    const meta = { user_id: context.userId, app: "carify", paket: data.paket };
+    if (hasActivePremium(sub)) return { ...napaka("Premium že imaš."), ze: true };
     try {
-      const email = (context.claims as { email?: string }).email;
-      const seja = await S.stripe("POST", "checkout/sessions", {
-        mode: "subscription", locale: "sl", client_reference_id: context.userId, metadata: meta,
-        line_items: { 0: { price: await S.cena(data.paket), quantity: 1 } },
-        ...(sub?.stripe_customer_id ? { customer: sub.stripe_customer_id } : email ? { customer_email: email } : {}),
-        subscription_data: { metadata: meta },
-        custom_text: { submit: { message: `Z nakupom sprejmeš pogoje uporabe: ${izvor}/pogoji. V 14 dneh lahko odstopiš od nakupa.` } },
-        success_url: `${izvor}/app/paywall?placilo={CHECKOUT_SESSION_ID}`, cancel_url: `${izvor}/app/paywall`,
-      });
-      return { ok: true as const, url: seja.url as string };
+      return await S.odpriPlacilo({ paket: data.paket, userId: context.userId, email: (context.claims as { email?: string }).email, customer: sub?.stripe_customer_id });
     } catch (e) {
       console.error("zacniNakup", e instanceof Error ? e.message : "napaka");
-      return napaka("Plačilne strani ni bilo mogoče odpreti. Poskusi znova.");
+      return napaka("Plačila ni bilo mogoče odpreti. Poskusi znova.");
+    }
+  });
+
+/** Nakup takoj po registraciji, ko e-naslov še ni potrjen in seje zato še ni. */
+export const zacniNakupGosta = createServerFn({ method: "POST" })
+  .inputValidator((x: unknown) => z.object({ paket: z.enum(["premium", "letno"]), userId: z.string().uuid(), email: z.string().email().max(255) }).parse(x))
+  .handler(async ({ data }) => {
+    const S = await import("@/lib/stripe.server");
+    if (!S.placilaVklopljena()) return napaka("Plačila še niso na voljo.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: u } = await supabaseAdmin.auth.admin.getUserById(data.userId);
+    // Samo za nov, še nepotrjen račun z istim e-naslovom; vsi drugi se najprej prijavijo.
+    if (!u?.user || u.user.email_confirmed_at || u.user.email?.toLowerCase() !== data.email.toLowerCase()) return napaka("Za nadaljevanje se prijavi.");
+    try {
+      return await S.odpriPlacilo({ paket: data.paket, userId: data.userId, email: data.email, gost: true });
+    } catch (e) {
+      console.error("zacniNakupGosta", e instanceof Error ? e.message : "napaka");
+      return napaka("Plačila ni bilo mogoče odpreti. Poskusi znova.");
+    }
+  });
+
+/** Takoj po plačilu v oknu. Oznaka seje je znana le kupcu, odgovor pa ne razkrije ničesar o njem. */
+export const potrdiNakupGosta = createServerFn({ method: "POST" })
+  .inputValidator((x: unknown) => z.object({ seja: z.string().regex(/^cs_[A-Za-z0-9_]+$/).max(200) }).parse(x))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    const S = await import("@/lib/stripe.server");
+    try {
+      const seja = await S.stripe("GET", `checkout/sessions/${data.seja}`);
+      if (seja.status !== "complete") return { ok: false };
+      await S.uskladiNakup(seja);
+      return { ok: true };
+    } catch (e) {
+      console.error("potrdiNakupGosta", e instanceof Error ? e.message : "napaka");
+      return { ok: false };
     }
   });
 

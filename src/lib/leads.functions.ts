@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const captureSchema = z.object({
   email: z.string().email().max(255),
   source: z.string().min(1).max(64).default("landing"),
+  paket: z.enum(["premium", "letno"]).optional(),
 });
 
 export const captureLead = createServerFn({ method: "POST" })
@@ -17,6 +18,11 @@ export const captureLead = createServerFn({ method: "POST" })
     if (error) {
       console.error("captureLead error", error);
       return { ok: false };
+    }
+    if (data.paket) {
+      const db = supabaseAdmin as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const { error: e2 } = await db.from("leads").update({ premium_interest: data.paket, premium_interest_at: new Date().toISOString() }).eq("email", email);
+      if (e2) { console.error("captureLead zanimanje", e2); return { ok: false }; }
     }
     return { ok: true };
   });

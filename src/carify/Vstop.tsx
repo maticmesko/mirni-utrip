@@ -3,12 +3,15 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { useAccess } from "@/components/player/use-access";
+import { hasActivePremium } from "@/lib/access";
 import { supabase } from "@/integrations/supabase/client";
 import { javniKatalog } from "@/lib/katalog.functions";
 import { Ogrodje } from "./Ogrodje";
 import { Uvod } from "./pogledi/Zasloni";
 import { Logo } from "./Logo";
 import { NIC_POSEBNEGA } from "@/lib/anketa";
+import { Nakup } from "./Nakup";
 import { Priprava, TedenskiNacrt } from "./TedenskiNacrt";
 import { novoSeme, pogledNacrta, sestaviNacrt } from "./nacrt";
 import { ANKETA, baza, jePripravljena, napakaPrijave, pil, povzetek, preberi, zapisi, type Odgovori, type Vsebina } from "./podatki";
@@ -76,6 +79,9 @@ export function Anketa() {
   const [o, setO] = useState<Osnutek>(() => osnutek(preberi().odgovori));
   const [seme, setSeme] = useState(novoSeme);
   const [prijavljen, setPrijavljen] = useState(false);
+  const [nakup, setNakup] = useState<Vsebina | null>(null);
+  const dostop = useAccess();
+  const premium = dostop.data?.isAdmin === true || hasActivePremium(dostop.data?.sub);
   const katalog = useServerFn(javniKatalog);
   useEffect(() => void supabase.auth.getSession().then(async ({ data }) => {
     const id = data.session?.user.id;
@@ -92,10 +98,10 @@ export function Anketa() {
   const vsebine = useQuery({ queryKey: ["cf-nacrt"], queryFn: async (): Promise<Vsebina[]> => katalog() });
   const vse = useMemo(() => (vsebine.data ?? []).filter(jePripravljena), [vsebine.data]);
   const odgovori = useMemo<Odgovori>(() => ({ ...o, s: seme }), [o, seme]);
-  const dnevi = useMemo(() => (ko > PRIPRAVA ? pogledNacrta(sestaviNacrt(vse, odgovori, { premium: false }), vse, []) : []), [ko, vse, odgovori]);
+  const dnevi = useMemo(() => (ko > PRIPRAVA ? pogledNacrta(sestaviNacrt(vse, odgovori, { premium }), vse, []) : []), [ko, vse, odgovori, premium]);
   const naprej = () => {
     zapisi({ odgovori });
-    if (!prijavljen) return setKo(PRIPRAVA + 2);
+    if (!prijavljen && !dostop.data?.sub) return setKo(PRIPRAVA + 2);
     qc.removeQueries({ queryKey: ["cf-profil"] });
     void navigate({ to: "/app" });
   };
@@ -105,7 +111,8 @@ export function Anketa() {
       <main className="vst cf-zaslon" key={ko}>
         {ko === PRIPRAVA
           ? <Priprava o={odgovori} stevilo={vse.length} pripravljeno={vsebine.isSuccess && vse.length > 0} napaka={vsebine.isError || (vsebine.isSuccess && !vse.length)} onPonovi={() => void vsebine.refetch()} onKonec={() => setKo(PRIPRAVA + 1)} />
-          : <TedenskiNacrt naslov="Tvoj prvi teden." opis={povzetek(odgovori)} dnevi={dnevi} zaklenjena={(i) => i.is_premium} onVaja={naprej} gumb={{ t: prijavljen ? "Začni" : "Shrani moj načrt", go: naprej }} onSpremeni={() => setKo(0)} />}
+          : <TedenskiNacrt naslov="Tvoj prvi teden." opis={povzetek(odgovori)} dnevi={dnevi} zaklenjena={(i) => i.is_premium && !premium} onVaja={(i) => { if (!i.is_premium || premium) return naprej(); zapisi({ odgovori }); setNakup(i); }} gumb={{ t: prijavljen ? "Začni" : "Shrani moj načrt", go: naprej }} onSpremeni={() => setKo(0)} />}
+        {nakup && <Nakup naslov="Odkleni svoj načrt." opis={`${nakup.title} in druge vaje z oznako Premium se odprejo takoj.`} gumbUspeh="Odpri moj načrt" onZapri={() => setNakup(null)} onUspeh={() => { zapisi({ odgovori }); qc.removeQueries({ queryKey: ["cf-profil"] }); void navigate({ to: "/app" }); }} />}
       </main>
     </Ogrodje>
   );

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { hasActivePremium } from "@/lib/access";
 import { zapisiZanimanje } from "@/lib/leads.functions";
-import { izbrisiRacun, nastaviObnavljanje, odstopiOdNakupa, potrdiNakup, stanjePlacil, STEVILO_DNI_ZA_ODSTOP, zacniNakup } from "@/lib/placila.functions";
+import { izbrisiRacun, nastaviObnavljanje, odstopiOdNakupa, potrdiNakup, stanjePlacil, STEVILO_DNI_ZA_ODSTOP } from "@/lib/placila.functions";
 import { KLJUC_DOSTOPA, useAccess } from "@/components/player/use-access";
 import { vprasajCaro } from "@/lib/cara.functions";
 import { CARA_POZDRAV, CARA_STISKA } from "@/lib/cara-besedila";
@@ -20,6 +20,7 @@ import { Program, useProgrami } from "./Programi";
 import { SirokaMreza } from "./pogledi/SirokaMreza";
 import * as Z from "./pogledi/Zasloni";
 import { BARVE, CUSTVA, POMOC } from "./custva";
+import { Nakup, type PonudbaNakupa } from "./Nakup";
 import { TedenskiNacrt } from "./TedenskiNacrt";
 import { danNacrta, jeZastarel, novoSeme, pogledNacrta, sestaviNacrt, type Opravljeno } from "./nacrt";
 import { slogDihanja } from "./DihanjeLik";
@@ -164,6 +165,9 @@ export function Aplikacija() {
   const [zvokMin, setZvokMin] = useState(0);
   const [rutina, setRutina] = useState<{ i: Vsebina; koraki: KorakRutine[] } | null>(null);
   const beriRutino = useServerFn(getRutina);
+  const [nakup, setNakup] = useState<(PonudbaNakupa & { vaja?: Vsebina }) | null>(null);
+  const [poNakupu, setPoNakupu] = useState<Vsebina | null>(null);
+  const ponudi = (i: Vsebina) => setNakup({ naslov: `${i.title} je del Premiuma.`, opis: "Odpre se takoj po nakupu, skupaj z vsemi drugimi vajami.", vaja: i });
 
   const ura: Cas = delDneva();
   const predvajaj = (i: Vsebina) => {
@@ -174,11 +178,11 @@ export function Aplikacija() {
     if (p.status === "playing") p.toggle();
     const r = await beriRutino({ data: { contentId: i.id } }).catch(() => ({ ok: false as const, reason: "error" as const }));
     if (r.ok) setRutina({ i, koraki: r.koraki });
-    else if (r.reason === "premium") pojdi("paketi");
+    else if (r.reason === "premium") ponudi(i);
     else toast.error("Rutine ni bilo mogoče naložiti. Poskusi znova.");
   };
   const odpri = (i: Vsebina) => {
-    if (!p.canAccess(i)) return pojdi("paketi");
+    if (!p.canAccess(i)) return ponudi(i);
     if (jeDihanje(i)) {
       setVaja(i);
       return pojdi("dihanje");
@@ -192,6 +196,13 @@ export function Aplikacija() {
     if (isSound(i) || (i.izvedbe?.length ?? 0) > 1) return setIzbira(i);
     predvajaj(i.izvedbe?.length ? { ...i, izvedba: i.izvedbe[0]!.id } : i);
   };
+  // Po nakupu se vaja, zaradi katere se je nekdo odločil, odpre sama.
+  useEffect(() => {
+    if (!poNakupu || !p.canAccess(poNakupu)) return;
+    setPoNakupu(null);
+    odpri(poNakupu);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [poNakupu, premium]);
   const vrstica = (i: Vsebina, j: number) => {
     const lock = !p.canAccess(i);
     const img = slicica(i, p.thumbs);
@@ -477,6 +488,7 @@ export function Aplikacija() {
     gT: prva?.title ?? (vsebine.isError ? "Vsebin ni bilo mogoče naložiti." : "Nalagam …"), gM: prva ? (izNacrta ? `Danes zate: ${opisVrstice(prva).charAt(0).toLowerCase()}${opisVrstice(prva).slice(1)}` : opisVrstice(prva)) : "", gGo: () => (prva ? odpri(prva) : void vsebine.refetch()),
     teden7: teden7 ? { t: `Tvoj načrt, ${danes7 + 1}. dan`, go: na("nacrt"), pike: teden7.map((d, i) => [d.vaje.every((x) => x.opravljena) ? "je" : "", i === danes7 ? "zdaj" : ""].join(" ").trim()) }
       : jaz.isSuccess && !imaOdgovore ? { t: "Sestavi svoj 7-dnevni načrt", go: naAnketo, pike: [] } : undefined,
+    odkleni: dostop.data && !premium ? () => setNakup({}) : undefined,
     chips: POTREBE.map((_, i) => i).sort((a, b) => Number(b === odg.n) - Number(a === odg.n) || a - b).map((i) => ({ kljuc: i, t: POTREBE[i], go: () => setIskano(i), ...pil(f === i) })),
     zaT: "Zate: " + POTREBE[f]!.toLowerCase(), zate: ostale.slice(0, 5).map(vrstica),
     isk, isci: (x: ChangeEvent<HTMLInputElement>) => setIsk(x.target.value),
@@ -521,7 +533,6 @@ export function Aplikacija() {
   };
   const stanje = useServerFn(stanjePlacil);
   const zanimanje = useServerFn(zapisiZanimanje);
-  const nakup = useServerFn(zacniNakup);
   const potrdi = useServerFn(potrdiNakup);
   const obnavljanje = useServerFn(nastaviObnavljanje);
   const odstop = useServerFn(odstopiOdNakupa);
@@ -534,17 +545,12 @@ export function Aplikacija() {
     if (placujem || placila.isLoading) return;
     if (placnik) return void toast("Premium že imaš.");
     const izbran = paket ? "letno" : "premium";
+    if (vklopljena) return setNakup({ paket: izbran, takoj: true });
     setPlacujem(true);
     try {
-      if (!vklopljena) {
-        const r = await zanimanje({ data: { paket: izbran } });
-        if (r.ok) toast.success("Zapisano. Ko bo nakup mogoč, ti pišemo na e-naslov.");
-        else toast.error("Ni uspelo. Poskusi znova.");
-        return;
-      }
-      const r = await nakup({ data: { paket: izbran } });
-      if (r.ok) window.location.assign(r.url);
-      else toast.error(r.sporocilo);
+      const r = await zanimanje({ data: { paket: izbran } });
+      if (r.ok) toast.success("Zapisano. Ko bo nakup mogoč, ti pišemo na e-naslov.");
+      else toast.error("Ni uspelo. Poskusi znova.");
     } catch {
       toast.error("Ni uspelo. Poskusi znova.");
     } finally {
@@ -724,11 +730,12 @@ export function Aplikacija() {
           pojdi("custva");
         }} />
       )}
+      {nakup && <Nakup {...nakup} gumbUspeh={nakup.vaja ? "Odpri vajo" : "Začni"} onZapri={() => setNakup(null)} onUspeh={() => { if (nakup.vaja) setPoNakupu(nakup.vaja); else pojdi("danes"); setNakup(null); }} />}
       {vprasanje && <Potrdi v={vprasanje} onZapri={() => setVprasanje(null)} />}
       {okno === "programi" && (
         <Okno naslov="Izberi program." onZapri={() => setOkno(null)}>
           {(programi.data ?? []).map((x) => (
-            <button key={x.id} type="button" className="cf-izbira" onClick={() => { if (x.is_premium && !premium) { setOkno(null); return pojdi("paketi"); } setProgramId(x.id); setOkno(null); pojdi("program"); }}>
+            <button key={x.id} type="button" className="cf-izbira" onClick={() => { if (x.is_premium && !premium) { setOkno(null); return setNakup({ naslov: `${x.title} je del Premiuma.` }); } setProgramId(x.id); setOkno(null); pojdi("program"); }}>
               <span>{x.title}</span><small>{x.dnevi.length} dni{x.is_premium && !premium ? ", Premium" : ""}</small>
             </button>
           ))}

@@ -10,6 +10,7 @@ import { zapisi, CRTA, opisVrstice, PRAZNI, PREDVAJAJ, PREMOR, potrebe, razvrsti
 import { TELEFON } from "@/carify/Foto";
 import { Mnenja } from "@/carify/Mnenja";
 import { PaketiStran } from "@/carify/Prodaja";
+import { Nakup, PoVaji, type PonudbaNakupa } from "@/carify/Nakup";
 import { jeOdprta, jeZapis, normalizeCategory } from "@/lib/content";
 import * as P from "@/carify/pogledi/Pristajalna";
 
@@ -47,8 +48,10 @@ function PrvaStran() {
   const [zv, setZv] = useState(-1);
   const zvok = useRef<HTMLAudioElement | null>(null);
   const [dolzina, setDolzina] = useState(0);
+  const [poVaji, setPoVaji] = useState(false);
+  const [nakup, setNakup] = useState<PonudbaNakupa | null>(null);
   const [posiljam, setPosiljam] = useState(false);
-  const br = useDihanje({ vzorec: V478, krogi: 1, naslov: "Zadihaj z\u00a0nami.", opis: "Ko se trikotnik razpre, vdihni. Ko se zapre, izdihni.", mirno: "En krog traja 19 sekund." });
+  const br = useDihanje({ vzorec: V478, krogi: 1, naslov: "Zadihaj z\u00a0nami.", opis: "Ko se trikotnik razpre, vdihni. Ko se zapre, izdihni.", mirno: "En krog traja 19 sekund.", onKonec: () => setPoVaji(true) });
 
   const igra = zv >= 0;
   const naVoljo = (i: (typeof vsebine)[number]) => !i.is_premium && jeOdprta(i) && !jeZapis(i);
@@ -123,7 +126,9 @@ function PrvaStran() {
       {vzorec && <audio ref={zvok} src={vzorec.url} preload="none" onPlay={(e) => setZv(e.currentTarget.currentTime)} onPause={() => setZv(-1)} onEnded={() => setZv(-1)} onDurationChange={(e) => setDolzina(e.currentTarget.duration || 0)} onTimeUpdate={(e) => !e.currentTarget.paused && setZv(e.currentTarget.currentTime)} />}
       <P.Vrh v={v} /><P.KajIsces v={v} /><P.Aplikacija v={v} /><P.ZadihajZNami v={v} />
       {mnenja.izjave.length >= 3 && <Mnenja m={mnenja} />}
-      <PaketiStran placila={placila} /><P.Vprasanja v={v} /><P.Zakljucek v={v} />
+      <PaketiStran placila={placila} onIzberi={(paket) => setNakup({ paket })} /><P.Vprasanja v={v} /><P.Zakljucek v={v} />
+      {poVaji && !nakup && <PoVaji naslov="To je bil en krog." opis="V Carifyju te čakajo še daljše dihalne vaje, joga, raztezanje, zvoki in meditacije." onZapri={() => setPoVaji(false)} onPonovi={() => { setPoVaji(false); br.dihaj(); }} onPremium={() => { setPoVaji(false); setNakup({}); }} />}
+      {nakup && <Nakup {...nakup} gumbUspeh="Sestavi moj načrt" onZapri={() => setNakup(null)} onUspeh={() => void navigate({ to: "/onboarding" })} />}
     </main>
   );
 }

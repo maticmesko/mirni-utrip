@@ -1,3 +1,4 @@
+import { izvor } from "@/lib/izvor.server";
 import { PAKETA, type Paket } from "@/lib/paketi";
 // Stripe brez knjižnice: samo klici, ki jih Carify potrebuje. Ključa nikoli ne beležimo.
 type Objekt = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -19,6 +20,8 @@ export async function stripe(metoda: "GET" | "POST" | "DELETE", pot: string, tel
   const r = await fetch(`https://api.stripe.com/v1/${pot}${metoda === "GET" && podatki ? `?${podatki}` : ""}`, {
     method: metoda,
     headers: {
+      // Stalna različica, da Stripova posodobitev računa ne spremeni oblike odgovorov.
+      "Stripe-Version": "2026-03-25.dahlia",
       Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
       "Content-Type": "application/x-www-form-urlencoded",
       ...(enkrat ? { "Idempotency-Key": enkrat } : {}),
@@ -41,6 +44,32 @@ export async function cena(p: Paket): Promise<string> {
     recurring: { interval: x.obdobje },
   }, `cena-${x.lookup}`);
   return nova.id as string;
+}
+
+export type Placilo = { ok: true; url: string } | { ok: true; seja: string; skrivnost: string; kljuc: string };
+/** Plačilo znotraj Carifyja. Brez javnega ključa ali ob napaki se odpre Stripova stran, da nakup nikoli ne obstane. */
+export async function odpriPlacilo(x: { paket: Paket; userId: string; email?: string | undefined; customer?: string | null | undefined; gost?: boolean }): Promise<Placilo> {
+  const naslov = izvor();
+  const meta = { user_id: x.userId, app: "carify", paket: x.paket, ...(x.gost ? { gost: "1" } : {}) };
+  const skupno = {
+    mode: "subscription", locale: "sl", client_reference_id: x.userId, metadata: meta,
+    line_items: { 0: { price: await cena(x.paket), quantity: 1 } },
+    ...(x.customer ? { customer: x.customer } : x.email ? { customer_email: x.email } : {}),
+    subscription_data: { metadata: meta },
+    custom_text: { submit: { message: `Z nakupom sprejmeš pogoje uporabe: ${naslov}/pogoji. V 14 dneh lahko odstopiš od nakupa.` } },
+  };
+  const nazaj = x.gost ? `${naslov}/auth` : `${naslov}/app/paywall?placilo={CHECKOUT_SESSION_ID}`;
+  const kljuc = process.env.STRIPE_PUBLISHABLE_KEY;
+  if (kljuc?.startsWith("pk_")) {
+    try {
+      const s = await stripe("POST", "checkout/sessions", { ...skupno, ui_mode: "embedded_page", redirect_on_completion: "if_required", return_url: nazaj });
+      if (s.client_secret) return { ok: true, seja: s.id as string, skrivnost: s.client_secret as string, kljuc };
+    } catch (e) {
+      console.error("odpriPlacilo", e instanceof Error ? e.message : "napaka");
+    }
+  }
+  const s = await stripe("POST", "checkout/sessions", { ...skupno, success_url: nazaj, cancel_url: x.gost ? `${naslov}/#paketi` : `${naslov}/app/paywall` });
+  return { ok: true, url: s.url as string };
 }
 
 /** Preveri podpis Stripe-Signature (HMAC SHA-256, največ pet minut star). */
@@ -105,4 +134,13 @@ export async function uskladiNakup(seja: Objekt) {
   if (!userId || seja.metadata?.app !== "carify") return;
   const id = idOd(seja.subscription);
   if (id) await uskladiNarocnino(id);
+  // Kdor je plačal še pred potrditvijo e-naslova, naj ne čaka na potrditveno sporočilo.
+  if (seja.metadata?.gost === "1" && seja.status === "complete") {
+    const db = await baza();
+    const { data } = await db.auth.admin.getUserById(userId);
+    if (data?.user && !data.user.email_confirmed_at) {
+      const { error } = await db.auth.admin.updateUserById(userId, { email_confirm: true });
+      if (error) throw new Error(`potrditev: ${error.message}`);
+    }
+  }
 }
